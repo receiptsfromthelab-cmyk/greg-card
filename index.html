@@ -21,7 +21,7 @@ canvas{width:100%;height:100%;display:block;animation:flick 4s infinite}
 <a class="btn" id="phone" style="display:none"></a><a class="btn" id="mail" style="display:none"></a><div id="links"></div>
 <button class="btn" id="jk" style="display:none">Tap for a joke</button><div class="joke" id="jt"></div>
 <script>
-const C={"name": "Greg", "last_name": "", "title": "AI Tinkerer", "tagline": "", "email": "hypnog@icloud.com", "phone": "+1 734-206-0195", "links": [], "photo": "holo.jpg", "jokes": [], "vcf_photo": "photo.jpg", "show_buttons": false, "full": "Greg", "has_photo": true};
+const C={"name": "Greg", "last_name": "", "title": "AI", "tagline": "", "email": "hypnog@icloud.com", "phone": "+1 734-206-0195", "links": [], "photo": "holo.jpg", "jokes": [], "vcf_photo": "photo.jpg", "show_buttons": false, "full": "Greg", "has_photo": true};
 document.getElementById('nm').textContent=C.full;document.getElementById('tt').textContent=C.title;document.getElementById('tg').textContent=C.tagline;
 if(C.show_buttons&&C.phone){const p=document.getElementById('phone');p.href='tel:'+C.phone;p.textContent='Call '+C.phone;p.style.display='block'}
 if(C.show_buttons&&C.email){const m=document.getElementById('mail');m.href='mailto:'+C.email;m.textContent='Email me';m.style.display='block'}
