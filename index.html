@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Greg</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#04100c;color:#c9ffe9;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px;overflow-x:hidden}
+h1{margin:6px 0 0;font-size:30px;letter-spacing:1px;color:#6dffc0;text-shadow:0 0 14px #1dd48a}
+.title{opacity:.9;margin:4px 0 0;font-size:16px;letter-spacing:3px;text-transform:uppercase;color:#9fe}
+.stage{position:relative;width:min(88vw,360px);aspect-ratio:3/4;margin-top:8px}
+canvas{width:100%;height:100%;display:block;animation:flick 4s infinite}
+.beam{position:absolute;left:10%;right:10%;bottom:6%;height:88%;background:linear-gradient(to top,rgba(60,255,170,.22),transparent);clip-path:polygon(18% 100%,82% 100%,100% 0,0 0);pointer-events:none}
+.disc{position:absolute;left:12%;right:12%;bottom:0;height:9%;border-radius:50%;background:radial-gradient(ellipse,#6dffc0 0,#1dd48a 35%,#06301f 70%);box-shadow:0 0 30px #1dd48a;opacity:.85}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);pointer-events:none}
+@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.7}96%{opacity:.95}98%{opacity:.6}}
+.tag{max-width:380px;text-align:center;line-height:1.45;margin:14px 0 4px}
+.btn{display:block;width:min(88vw,360px);text-align:center;margin:10px 0 0;padding:14px;border-radius:12px;border:1px solid #2fd89a;background:#07261b;color:#c9ffe9;font-size:17px;text-decoration:none;cursor:pointer}
+.btn.save{background:#ffd23a;color:#251a00;border-color:#ffd23a;font-weight:700;box-shadow:0 0 18px #ffd23a88}
+.joke{max-width:360px;text-align:center;margin-top:14px;min-height:60px;font-style:italic;color:#b8ffe0}
+.note{opacity:.5;font-size:12px;margin-top:20px}
+</style></head><body>
+<div class="stage"><div class="beam"></div><canvas id="c" width="360" height="480"></canvas><div class="scan"></div><div class="disc"></div></div>
+<h1 id="nm"></h1><div class="title" id="tt"></div><p class="tag" id="tg"></p>
+<a class="btn save" href="card.vcf" id="save">Save my contact</a>
+<a class="btn" id="phone" style="display:none"></a><a class="btn" id="mail" style="display:none"></a><div id="links"></div>
+<button class="btn" id="jk" style="display:none">Tap for a joke</button><div class="joke" id="jt"></div>
+<script>
+const C={"name": "Greg", "last_name": "", "title": "", "tagline": "", "email": "hypnog@icloud.com", "phone": "+1 734-206-0195", "links": [], "photo": "holo.jpg", "jokes": [], "vcf_photo": "photo.jpg", "show_buttons": false, "full": "Greg", "has_photo": true};
+document.getElementById('nm').textContent=C.full;document.getElementById('tt').textContent=C.title;document.getElementById('tg').textContent=C.tagline;
+if(C.show_buttons&&C.phone){const p=document.getElementById('phone');p.href='tel:'+C.phone;p.textContent='Call '+C.phone;p.style.display='block'}
+if(C.show_buttons&&C.email){const m=document.getElementById('mail');m.href='mailto:'+C.email;m.textContent='Email me';m.style.display='block'}
+C.links.filter(l=>l.url).forEach(l=>{const a=document.createElement('a');a.className='btn';a.href=l.url;a.textContent=l.label;a.target='_blank';a.rel='noopener';document.getElementById('links').appendChild(a)});
+if(C.jokes.length)document.getElementById('jk').style.display='block';let ji=-1;document.getElementById('jk').onclick=()=>{ji=(ji+1)%C.jokes.length;document.getElementById('jt').textContent=C.jokes[ji]};
+// hologram: draw the photo as thousands of glowing mint dots
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=cv.width,Hh=cv.height,STEP=5;let pts=[];
+function build(img){const o=document.createElement('canvas');o.width=W/STEP;o.height=Hh/STEP;const g=o.getContext('2d',{willReadFrequently:true});
+ const r=Math.min(o.width/img.width,o.height/img.height),w=img.width*r,h=img.height*r;g.drawImage(img,(o.width-w)/2,(o.height-h)/2,w,h);
+ const d=g.getImageData(0,0,o.width,o.height).data;pts=[];for(let j=0;j<o.height;j++)for(let i=0;i<o.width;i++){const k=(j*o.width+i)*4,l=(d[k]*.3+d[k+1]*.59+d[k+2]*.11)/255;const e=Math.pow(Math.min(1,Math.max(0,(l-.12)/.7)),1.1);if(e>.06)pts.push([i*STEP,j*STEP,e])}}
+function silhouette(){const o=document.createElement('canvas');o.width=W;o.height=Hh;const g=o.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,Hh);g.fillStyle='#fff';g.beginPath();g.arc(W/2,Hh*.3,60,0,7);g.fill();g.fillRect(W/2-85,Hh*.45,170,Hh*.5);pts=[];const d=g.getImageData(0,0,W,Hh).data;for(let j=0;j<Hh;j+=STEP)for(let i=0;i<W;i+=STEP)if(d[(j*W+i)*4]>128)pts.push([i,j,.7])}
+function draw(t){x.clearRect(0,0,W,Hh);const sh=Math.sin(t/900)*1.5;
+ for(const[p,q,l]of pts){const gl=.25+.75*l,s=1+2.6*l;x.fillStyle=`rgba(80,255,180,${gl})`;x.fillRect(p+((q+t/40)%23<1.2?sh*2:0),q,s,s)}
+ x.fillStyle='rgba(160,255,220,.12)';x.fillRect(0,((t/12)%Hh),W,6);requestAnimationFrame(draw)}
+if(C.has_photo){const im=new Image();im.onload=()=>{build(im);requestAnimationFrame(draw)};im.onerror=()=>{silhouette();requestAnimationFrame(draw)};im.src=C.photo}else{silhouette();requestAnimationFrame(draw)}
+</script></body></html>
