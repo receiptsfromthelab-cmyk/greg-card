@@ -1,40 +1,308 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Greg</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#010a07">
+<title>U and I Room</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#04100c;color:#c9ffe9;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px;overflow-x:hidden}
-h1{margin:6px 0 0;font-size:30px;letter-spacing:1px;color:#6dffc0;text-shadow:0 0 14px #1dd48a}
-.title{opacity:.9;margin:4px 0 0;font-size:16px;letter-spacing:3px;text-transform:uppercase;color:#9fe}
-.stage{position:relative;width:min(70vw,300px);aspect-ratio:1/2;margin-top:8px}
-canvas{width:100%;height:100%;display:block;animation:flick 4s infinite}
-.beam{position:absolute;left:10%;right:10%;bottom:6%;height:88%;background:linear-gradient(to top,rgba(60,255,170,.22),transparent);clip-path:polygon(18% 100%,82% 100%,100% 0,0 0);pointer-events:none}
-.disc{position:absolute;left:12%;right:12%;bottom:0;height:9%;border-radius:50%;background:radial-gradient(ellipse,#6dffc0 0,#1dd48a 35%,#06301f 70%);box-shadow:0 0 30px #1dd48a;opacity:.85}
-.scan{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);pointer-events:none}
-@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.7}96%{opacity:.95}98%{opacity:.6}}
-.tag{max-width:380px;text-align:center;line-height:1.45;margin:14px 0 4px}
-.btn{display:block;width:min(88vw,360px);text-align:center;margin:10px 0 0;padding:14px;border-radius:12px;border:1px solid #2fd89a;background:#07261b;color:#c9ffe9;font-size:17px;text-decoration:none;cursor:pointer}
-.btn.save{background:#ffd23a;color:#251a00;border-color:#ffd23a;font-weight:700;box-shadow:0 0 18px #ffd23a88}
-.joke{max-width:360px;text-align:center;margin-top:14px;min-height:60px;font-style:italic;color:#b8ffe0}
-.note{opacity:.5;font-size:12px;margin-top:20px}
-</style></head><body>
-<div class="stage"><div class="beam"></div><canvas id="c" width="300" height="600"></canvas><div class="scan"></div><div class="disc"></div></div>
-<h1 id="nm"></h1><div class="title" id="tt"></div><p class="tag" id="tg"></p>
-<a class="btn save" href="card.vcf" id="save">Save my contact</a>
-<a class="btn" id="phone" style="display:none"></a><a class="btn" id="mail" style="display:none"></a><div id="links"></div>
-<button class="btn" id="jk" style="display:none">Tap for a joke</button><div class="joke" id="jt"></div>
+  :root { --mint:#5dffb0; --pale:#c8ffe6; --gold:#ffd24a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#010a07; overflow:hidden; overscroll-behavior:none;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#d4ffec; }
+  #stage { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #glow { filter:blur(6px) brightness(1.6); opacity:.85; mix-blend-mode:screen; }
+  #scan { position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,35,20,.38) 3px, rgba(0,0,0,0) 4px);
+    mix-blend-mode:multiply; }
+  #sweep { position:absolute; left:0; right:0; height:22%; pointer-events:none; top:-25%;
+    background:linear-gradient(to bottom, rgba(120,255,190,0), rgba(120,255,190,.10), rgba(120,255,190,0));
+    animation:sweep 5.5s linear infinite; }
+  @keyframes sweep { from { top:-25%; } to { top:105%; } }
+  video { position:absolute; width:2px; height:2px; opacity:0; pointer-events:none; left:0; top:0; }
+
+  #title { position:absolute; left:0; right:0; top:calc(12px + env(safe-area-inset-top)); text-align:center;
+    font-size:22px; font-weight:300; letter-spacing:.32em; text-indent:.32em; color:var(--pale);
+    text-shadow:0 0 12px rgba(93,255,176,.9), 0 0 30px rgba(93,255,176,.5); pointer-events:none; }
+  #tag { position:absolute; left:0; right:0; top:calc(42px + env(safe-area-inset-top)); text-align:center; font-size:12px; letter-spacing:.08em; color:rgba(170,255,215,.8); pointer-events:none; }
+  #cap { position:absolute; left:10px; right:10px; bottom:calc(74px + env(safe-area-inset-bottom)); text-align:center; font-size:19px; line-height:1.25; color:#f2fff8;
+    text-shadow:0 0 6px #000, 0 0 14px rgba(0,0,0,.9), 0 0 10px rgba(93,255,176,.6); pointer-events:none; min-height:1em; }
+  #hear { position:absolute; left:50%; top:calc(66px + env(safe-area-inset-top)); transform:translateX(-50%);
+    padding:11px 22px; border-radius:999px; border:1px solid rgba(110,255,185,.7);
+    background:rgba(5,60,35,.55); color:#e4fff2; font-size:16px; letter-spacing:.03em;
+    box-shadow:0 0 18px rgba(93,255,176,.5), inset 0 0 12px rgba(93,255,176,.3);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  #hear:active { transform:translateX(-50%) scale(.96); }
+  #hear[hidden] { display:none; }
+
+  #save { position:absolute; padding:14px 20px; border-radius:14px; border:2px solid var(--gold);
+    background:rgba(60,45,0,.55); color:#fff3c4; font-size:17px; font-weight:600; letter-spacing:.02em;
+    box-shadow:0 0 14px rgba(255,210,74,.55), inset 0 0 10px rgba(255,210,74,.25);
+    transform:translate(-50%,-50%); white-space:nowrap; }
+  #save.pulse { animation:pulse .55s ease-in-out infinite alternate; }
+  @keyframes pulse { from { box-shadow:0 0 10px rgba(255,210,74,.4), inset 0 0 8px rgba(255,210,74,.2); transform:translate(-50%,-50%) scale(1); }
+                     to   { box-shadow:0 0 44px 8px rgba(255,210,74,.95), inset 0 0 18px rgba(255,210,74,.6); transform:translate(-50%,-50%) scale(1.09); } }
+
+  #moves { position:absolute; left:0; right:0; top:calc(114px + env(safe-area-inset-top)); display:flex; gap:10px; justify-content:center; }
+  #moves button { padding:9px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.55); background:rgba(5,60,35,.45);
+    color:#d4ffec; font-size:14px; }
+  #moves button:disabled { opacity:.35; }
+  #label { position:absolute; left:0; right:0; bottom:calc(10px + env(safe-area-inset-bottom)); text-align:center;
+    font-size:12px; letter-spacing:.06em; color:rgba(150,240,200,.75); pointer-events:none; }
+  #status { position:absolute; left:12px; right:12px; top:50%; text-align:center; font-size:15px; color:#9fffd0; }
+  #status[hidden] { display:none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <canvas id="glow"></canvas>
+  <canvas id="dots"></canvas>
+  <div id="scan"></div><div id="sweep"></div>
+  <!-- each *.cut.mp4 is the finished cutout: colour picture on the left half, white-on-black mask on the right half -->
+  <video id="vIdle" src="idle.cut.mp4" muted loop playsinline webkit-playsinline preload="auto"></video>
+  <video id="vWave" src="wave.cut.mp4" muted playsinline webkit-playsinline preload="auto"></video>
+  <video id="vCross" src="cross.cut.mp4" muted playsinline webkit-playsinline preload="auto"></video>
+  <video id="vTalk" src="talking.cut.mp4" playsinline webkit-playsinline preload="auto"></video>
+  <div id="title">U and I Room</div>
+  <div id="tag">A private space for the people who matter.</div>
+  <div id="cap" aria-live="polite"></div>
+  <button id="hear" type="button">Tap to hear me</button>
+  <div id="moves"><button id="bWave" type="button">Wave</button><button id="bCross" type="button">Arm cross</button></div>
+  <button id="save" type="button">Save Contact</button>
+  <div id="status">Starting the hologram...</div>
+  <div id="label">Hologram made from a real video</div>
+</div>
+
 <script>
-const C={"name": "Greg", "last_name": "", "title": "AI", "tagline": "", "email": "hypnog@icloud.com", "phone": "+1 734-206-0195", "links": [], "photo": "holo.jpg", "jokes": [], "vcf_photo": "photo.jpg", "show_buttons": false, "full": "Greg", "has_photo": true};
-document.getElementById('nm').textContent=C.full;document.getElementById('tt').textContent=C.title;document.getElementById('tg').textContent=C.tagline;
-if(C.show_buttons&&C.phone){const p=document.getElementById('phone');p.href='tel:'+C.phone;p.textContent='Call '+C.phone;p.style.display='block'}
-if(C.show_buttons&&C.email){const m=document.getElementById('mail');m.href='mailto:'+C.email;m.textContent='Email me';m.style.display='block'}
-C.links.filter(l=>l.url).forEach(l=>{const a=document.createElement('a');a.className='btn';a.href=l.url;a.textContent=l.label;a.target='_blank';a.rel='noopener';document.getElementById('links').appendChild(a)});
-if(C.jokes.length)document.getElementById('jk').style.display='block';let ji=-1;document.getElementById('jk').onclick=()=>{ji=(ji+1)%C.jokes.length;document.getElementById('jt').textContent=C.jokes[ji]};
-// hologram: draw the photo as thousands of glowing mint dots
-const cv=document.getElementById('c'),x=cv.getContext('2d'),W=cv.width,Hh=cv.height,STEP=4;let pts=[];
-function build(img){const o=document.createElement('canvas');o.width=W/STEP;o.height=Hh/STEP;const g=o.getContext('2d',{willReadFrequently:true});
- const r=Math.min(o.width/img.width,o.height/img.height),w=img.width*r,h=img.height*r;g.drawImage(img,(o.width-w)/2,(o.height-h)/2,w,h);
- const d=g.getImageData(0,0,o.width,o.height).data;pts=[];for(let j=0;j<o.height;j++)for(let i=0;i<o.width;i++){const k=(j*o.width+i)*4,l=(d[k]*.3+d[k+1]*.59+d[k+2]*.11)/255;const e=Math.pow(Math.min(1,Math.max(0,(l-.12)/.7)),1.1);if(e>.06)pts.push([i*STEP,j*STEP,e])}}
-function silhouette(){const o=document.createElement('canvas');o.width=W;o.height=Hh;const g=o.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,Hh);g.fillStyle='#fff';g.beginPath();g.arc(W/2,Hh*.3,60,0,7);g.fill();g.fillRect(W/2-85,Hh*.45,170,Hh*.5);pts=[];const d=g.getImageData(0,0,W,Hh).data;for(let j=0;j<Hh;j+=STEP)for(let i=0;i<W;i+=STEP)if(d[(j*W+i)*4]>128)pts.push([i,j,.7])}
-function draw(t){x.clearRect(0,0,W,Hh);const sh=Math.sin(t/900)*1.5;
- for(const[p,q,l]of pts){const gl=.25+.75*l,s=1+2.6*l;x.fillStyle=`rgba(80,255,180,${gl})`;x.fillRect(p+((q+t/40)%23<1.2?sh*2:0),q,s,s)}
- x.fillStyle='rgba(160,255,220,.12)';x.fillRect(0,((t/12)%Hh),W,6);requestAnimationFrame(draw)}
-if(C.has_photo){const im=new Image();im.onload=()=>{build(im);requestAnimationFrame(draw)};im.onerror=()=>{silhouette();requestAnimationFrame(draw)};im.src=C.photo}else{silhouette();requestAnimationFrame(draw)}
-</script></body></html>
+(() => {
+'use strict';
+// ---- settings you can tune ------------------------------------------------
+const POINT_START = 9.8, POINT_END = 11.6;   // seconds into the talking clip when he points down at Save Contact
+const PW = 540, PH = 960;                    // size of one half of a cutout video (picture | mask)
+const BW = 216, BH = 384, BSTEP = 2;         // body: sampling grid (coarser dots)
+const FACES = {   // face dot looks: A soft, B fine, C detailed (pick with ?fv=A|B|C)
+  A:{ step:2,   size:380, expo:1.0, line:0.5, accent:0.42, alpha:0.80, under:0.10 },
+  B:{ step:1.5, size:480, expo:1.2, line:0.6, accent:0.45, alpha:0.70, under:0.12 },
+  C:{ step:2,   size:340, expo:1.5, line:0.9, accent:0.40, alpha:0.95, under:0.16 } };
+const FACE = FACES[new URLSearchParams(location.search).get('fv')] || FACES.B;
+const HEAD = { x:0.30, y:0.08, w:0.40, h:0.165 }, HSTEP = FACE.step;   // face box (fractions of the frame) sampled finer
+const FEET_AT = 0.85;                        // where his feet sit in the frame (0..1 from top)
+const FADE_MS = 350;
+let CAPTIONS = [];                           // [{t0, t1, text}] seconds into the talking clip, from captions.json
+fetch('captions.json').then(r => r.ok ? r.json() : []).then(j => { CAPTIONS = j; }).catch(() => {});
+const CONTACT = { name:'Gregory Chevalier', first:'Gregory', last:'Chevalier', tel:'+17342060195', email:'hypnog@icloud.com', title:'AI' };
+
+const $ = id => document.getElementById(id);
+const vIdle = $('vIdle'), vWave = $('vWave'), vCross = $('vCross'), vTalk = $('vTalk');
+const CLIPS = { idle:vIdle, wave:vWave, cross:vCross, talking:vTalk };
+const bg = $('bg'), glow = $('glow'), dots = $('dots');
+const bctx = bg.getContext('2d'), gctx = glow.getContext('2d'), dctx = dots.getContext('2d');
+const hearBtn = $('hear'), saveBtn = $('save'), bWave = $('bWave'), bCross = $('bCross'), statusEl = $('status');
+let W = 0, H = 0, DPR = 1, fw = 0, fh = 0, fx = 0, fy = 0, discX = 0, discY = 0;
+let mode = 'idle', activeVideo = vIdle;
+let cur = null, prev = null, switchAt = -1e9, lastT = -1;
+
+// small work canvases: body picture/mask, face picture/mask
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently:true })]; };
+const HSX = Math.round(HEAD.x*PW), HSY = Math.round(HEAD.y*PH), HSW = Math.round(HEAD.w*PW), HSH = Math.round(HEAD.h*PH);
+const UNDERLAY = FACE.under, [uC, uX] = mk(270, 480);   // faint green copy of the real video under the dots (15-20%)
+const [, bX] = mk(BW, BH), [, bM] = mk(BW, BH), [, hX] = mk(HSW, HSH), [, hM] = mk(HSW, HSH);
+
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  for (const c of [bg, dots]) { c.width = Math.round(W*DPR); c.height = Math.round(H*DPR); }
+  glow.width = Math.round(W*DPR/4); glow.height = Math.round(H*DPR/4);
+  fh = Math.min(H*0.84, W*16/9); fw = fh*9/16;
+  discX = W/2; discY = H*0.855;
+  fx = discX - fw/2; fy = discY - FEET_AT*fh;
+  saveBtn.style.left = Math.max(125, discX - fw*0.26) + 'px';
+  saveBtn.style.top  = (discY + Math.min(H*0.065, 46)) + 'px';
+  drawBackground();
+}
+
+function drawBackground() {
+  const c = bctx; c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,W,H);
+  const g = c.createRadialGradient(W/2, H*0.55, 10, W/2, H*0.55, Math.max(W,H)*0.8);
+  g.addColorStop(0,'#04200f'); g.addColorStop(0.6,'#02100a'); g.addColorStop(1,'#010603');
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  const topY = fy - fh*0.05, bw = fw*0.62, tw = fw*0.95;       // soft green beam behind him
+  const bm = c.createLinearGradient(0, discY, 0, topY);
+  bm.addColorStop(0,'rgba(90,255,170,.32)'); bm.addColorStop(0.5,'rgba(60,230,150,.13)'); bm.addColorStop(1,'rgba(50,220,140,0)');
+  c.fillStyle = bm; c.beginPath();
+  c.moveTo(discX-bw, discY); c.lineTo(discX-tw, topY); c.lineTo(discX+tw, topY); c.lineTo(discX+bw, discY); c.closePath(); c.fill();
+  const rx = fw*0.62, ry = rx*0.20;                              // projector disc
+  const dg = c.createRadialGradient(discX, discY, 4, discX, discY, rx);
+  dg.addColorStop(0,'rgba(150,255,205,.75)'); dg.addColorStop(0.55,'rgba(60,220,140,.38)'); dg.addColorStop(1,'rgba(20,150,90,.05)');
+  c.fillStyle = dg; c.beginPath(); c.ellipse(discX, discY, rx, ry, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(140,255,200,.9)'; c.lineWidth = 2; c.shadowColor = '#5dffb0'; c.shadowBlur = 14;
+  c.beginPath(); c.ellipse(discX, discY, rx, ry, 0, 0, 7); c.stroke();
+  c.lineWidth = 1; c.strokeStyle = 'rgba(140,255,200,.45)';
+  c.beginPath(); c.ellipse(discX, discY, rx*0.72, ry*0.72, 0, 0, 7); c.stroke();
+  c.shadowBlur = 0;
+}
+
+// ---- turn one video frame (picture | mask) into glowing dots ----------------------
+// dots are grouped into 32 buckets (face/body x edge/inner x 8 brightness levels) so each bucket is drawn in one go
+const NB = 32, bucketOf = (face, edge, lvl) => (face*2 + edge)*8 + lvl;
+function sampleRegion(img, msk, w, h, step, face, out, skip) {
+  const I = img.data, M = msk.data;
+  const inside = (x,y) => x>=0 && y>=0 && x<w && y<h && M[(y*w+x)*4] > 128;
+  const solid = (x,y) => (x<0 || y<0 || x>=w || y>=h) ? true : M[(y*w+x)*4] > 128;   // outside the little box counts as solid, so the box border is not drawn as an outline
+  const reach = Math.max(2, Math.ceil(step)+1);
+  let lo = 0.1, hi = 0.85;
+  if (face) {                                    // auto-exposure for the face: stretch its own darkest..lightest so every video gets the same shading
+    const hist = new Uint16Array(64); let n = 0;
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (M[(y*w+x)*4] > 128) { const i = (y*w+x)*4; hist[Math.min(63, ((0.299*I[i] + 0.587*I[i+1] + 0.114*I[i+2]) / 4)|0)]++; n++; }
+    if (n > 50) { let c = 0; lo = -1; for (let k = 0; k < 64; k++) { c += hist[k]; if (lo < 0 && c >= n*0.08) lo = k/64; if (c >= n*0.94) { hi = (k+1)/64; break; } } if (lo < 0) lo = 0.1; }
+    if (hi - lo < 0.15) hi = lo + 0.15;
+  }
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+    const px = x + Math.random()*step, py = y + Math.random()*step, xi = Math.min(w-1, px|0), yi = Math.min(h-1, py|0);
+    if (!inside(xi, yi)) continue;
+    if (skip && skip(px/w, py/h)) continue;
+    const i = (yi*w+xi)*4, lum = (0.299*I[i] + 0.587*I[i+1] + 0.114*I[i+2]) / 255;
+    let edge = !(solid(xi-reach,yi) && solid(xi+reach,yi) && solid(xi,yi-reach) && solid(xi,yi+reach)) ? 1 : 0;
+    if (edge) continue;                           // the outline is drawn by the border pass below
+    let b, acc = 0;
+    if (face) {                                   // fine separate dots; shading from the video; only glasses and eye glints go near-white
+      const ny = py / h;
+      const L = (x, y) => { x = Math.max(0, Math.min(w-1, x)); y = Math.max(0, Math.min(h-1, y)); const j = (y*w+x)*4; return (0.299*I[j] + 0.587*I[j+1] + 0.114*I[j+2]) / 255; };
+      const g = Math.abs(L(xi+2, yi) - L(xi-2, yi)) + Math.abs(L(xi, yi+2) - L(xi, yi-2));
+      const lc = Math.max(0, Math.min(1, (lum - lo) / (hi - lo)));
+      b = Math.pow(lc, FACE.expo);
+      if (ny > 0.60) b *= 0.72;                                      // beard and mouth area: darker, calmer
+      b = Math.min(0.88, b + FACE.line * Math.max(0, g - 0.08));    // soft detail lines, never white
+      if (ny > 0.18 && ny < 0.52 && g > FACE.accent && Math.random() < 0.8) { acc = 1; b = 1; }   // glasses frames and eye glints
+    } else b = 0.30 + 0.70*Math.pow(lum, 0.7);
+    if (!acc && Math.random() > (face ? 0.18 + 0.82*b : 0.35 + 0.65*b)) continue;   // darker = sparser, so there is always dark space between dots
+    out[bucketOf(face, acc, Math.min(7, (b*8)|0))].push(px, py);
+  }
+  // thin continuous outline all round the silhouette (every pixel on the border)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!inside(x,y) || (solid(x-1,y) && solid(x+1,y) && solid(x,y-1) && solid(x,y+1))) continue;
+    if (skip && skip((x+0.5)/w, (y+0.5)/h)) continue;
+    out[bucketOf(face, 1, 5)].push(x + 0.5, y + 0.5);
+  }
+}
+function readFrame(v) {
+  bX.drawImage(v, 0, 0, PW, PH, 0, 0, BW, BH);  bM.drawImage(v, PW, 0, PW, PH, 0, 0, BW, BH);
+  hX.drawImage(v, HSX, HSY, HSW, HSH, 0, 0, HSW, HSH);  hM.drawImage(v, PW+HSX, HSY, HSW, HSH, 0, 0, HSW, HSH);
+  uX.globalCompositeOperation = 'source-over'; uX.drawImage(v, 0, 0, PW, PH, 0, 0, 270, 480);
+  uX.globalCompositeOperation = 'multiply'; uX.drawImage(v, PW, 0, PW, PH, 0, 0, 270, 480);   // mask: keeps only the person
+  uX.fillStyle = 'rgb(90,255,170)'; uX.fillRect(0, 0, 270, 480); uX.globalCompositeOperation = 'source-over';   // tint green
+  const out = Array.from({length:NB}, () => []);
+  const inHead = (nx, ny) => nx >= HEAD.x && nx <= HEAD.x+HEAD.w && ny >= HEAD.y && ny <= HEAD.y+HEAD.h;
+  sampleRegion(bX.getImageData(0,0,BW,BH), bM.getImageData(0,0,BW,BH), BW, BH, BSTEP, 0, out, inHead);
+  sampleRegion(hX.getImageData(0,0,HSW,HSH), hM.getImageData(0,0,HSW,HSH), HSW, HSH, HSTEP, 1, out, null);
+  // store as normalised frame coordinates (face points are mapped back from the face box)
+  const res = { b: Array.from({length:NB}, () => null) };
+  for (let k = 0; k < NB; k++) {
+    const a = out[k], face = k >= 16, arr = new Float32Array(a.length);
+    for (let j = 0; j < a.length; j += 2) {
+      arr[j]   = face ? HEAD.x + a[j]/HSW*HEAD.w : a[j]/BW;
+      arr[j+1] = face ? HEAD.y + a[j+1]/HSH*HEAD.h : a[j+1]/BH;
+    }
+    res.b[k] = arr;
+  }
+  return res;
+}
+function pump(now, meta) {
+  const v = activeVideo;
+  if (v.readyState >= 2 && v.currentTime !== lastT) {
+    lastT = v.currentTime;
+    try { cur = readFrame(v); } catch (e) { console.warn(e); }
+  }
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(pump); else setTimeout(pump, 33);
+}
+let pumping = null;
+function startPump() {
+  const v = activeVideo; pumping = v;
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(pump); else setTimeout(pump, 33);
+}
+
+// ---- drawing every frame ---------------------------------------------------------------
+const dust = Array.from({length:70}, () => ({ x:Math.random(), y:Math.random(), s:0.5+Math.random()*1.6, v:0.012+Math.random()*0.03, p:Math.random()*6.28 }));
+let flick = 1, tPrev = performance.now();
+function drawBuckets(c, set, mul) {
+  if (!set) return;
+  const bs = fw/190, fs = fw/FACE.size;
+  for (let k = 0; k < NB; k++) {
+    const a = set.b[k]; if (!a.length) continue;
+    const face = k >= 16, edge = (k >> 3) & 1, lvl = k & 7, b = (lvl + 0.5)/8 * flick;
+    let z, minZ = face ? 0.5 : 0.8;
+    if (edge && lvl === 7) { z = fs*1.15; c.fillStyle = `rgba(225,255,240,${0.9*mul})`; }                       // glasses and eye glints: the only near-white
+    else if (edge) { z = face ? fs*1.3 : bs*0.8; minZ = face ? 0.6 : 1.1; c.fillStyle = `rgba(150,255,205,${0.40*mul})`; }   // thin soft outline
+    else { z = face ? fs*(0.75 + 0.5*b) : bs; c.fillStyle = `rgba(${60+(b*90)|0},${170+(b*85)|0},${120+(b*70)|0},${(0.18+0.82*b)*mul*(face ? FACE.alpha : 1)})`; }
+    c.beginPath();
+    for (let j = 0; j < a.length; j += 2) c.rect(fx + a[j]*fw, fy + a[j+1]*fh, Math.max(minZ,z), Math.max(minZ,z));
+    c.fill();
+  }
+}
+function frame(t) {
+  const dt = Math.min(0.05, (t - tPrev)/1000); tPrev = t;
+  if (Math.random() < 0.04) flick = 0.78 + Math.random()*0.2; else flick += (1 - flick)*0.25;
+  const c = dctx; c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,W,H);
+  c.globalCompositeOperation = 'lighter';
+  for (const p of dust) {                                    // slow floating particles, behind the figure
+    p.y -= p.v*dt; p.x += Math.sin(t/2600 + p.p)*0.00012; if (p.y < -0.02) { p.y = 1.02; p.x = 0.5 + (Math.random()-0.5)*0.9; }
+    c.fillStyle = `rgba(150,255,200,${Math.max(0.05, 0.22 + 0.3*Math.sin(t/1400 + p.p))})`; c.beginPath(); c.arc(p.x*W, p.y*H, p.s, 0, 7); c.fill();
+  }
+  const k1 = Math.min(1, (t - switchAt) / FADE_MS);          // dissolve from the previous clip's last dots
+  c.globalAlpha = UNDERLAY; c.drawImage(uC, fx, fy, fw, fh); c.globalAlpha = 1;
+  if (prev && k1 < 1) drawBuckets(c, prev, 1 - k1);
+  drawBuckets(c, cur, prev && k1 < 1 ? k1 : 1);
+  if (k1 >= 1) prev = null;
+  const rx = fw*0.62, ry = rx*0.20, ph = (t/1800)%1;         // ring pulsing out on the disc
+  c.strokeStyle = `rgba(130,255,195,${0.5*(1-ph)})`; c.lineWidth = 2;
+  c.beginPath(); c.ellipse(discX, discY, rx*(0.25+0.75*ph), ry*(0.25+0.75*ph), 0, 0, 7); c.stroke();
+  c.globalCompositeOperation = 'source-over';
+  gctx.clearRect(0,0,glow.width,glow.height); gctx.drawImage(dots, 0, 0, glow.width, glow.height);
+  const pointing = mode === 'talking' && vTalk.currentTime >= POINT_START && vTalk.currentTime <= POINT_END;
+  saveBtn.classList.toggle('pulse', pointing);
+  const cap = $('cap'); let txt = ''; if (mode === 'talking') { const ct = vTalk.currentTime; for (const c of CAPTIONS) if (ct >= c.t0 && ct <= c.t1) txt = c.text; } if (cap.textContent !== txt) cap.textContent = txt;
+  requestAnimationFrame(frame);
+}
+
+// ---- clips: idle loop, wave, arm cross, talking -------------------------------------------
+function setMode(m) {
+  if (m === mode && m !== 'idle') return;
+  prev = cur; switchAt = performance.now(); mode = m; lastT = -1;
+  for (const v of Object.values(CLIPS)) v.pause();
+  const v = CLIPS[m]; activeVideo = v; v.currentTime = 0;
+  if (m === 'talking') v.muted = false;
+  v.play().catch(() => { if (m !== 'idle') setMode('idle'); });
+  startPump();
+  hearBtn.hidden = m === 'talking'; bWave.disabled = bCross.disabled = m !== 'idle';
+}
+const toIdle = () => setMode('idle');
+hearBtn.addEventListener('click', () => { if (mode === 'idle') setMode('talking'); });
+bWave.addEventListener('click', () => { if (mode === 'idle') setMode('wave'); });
+bCross.addEventListener('click', () => { if (mode === 'idle') setMode('cross'); });
+for (const v of [vTalk, vWave, vCross]) v.addEventListener('ended', toIdle);
+
+// ---- Save Contact (a vCard built on the phone; nothing is sent anywhere) ---------------------
+saveBtn.addEventListener('click', () => {
+  const v = ['BEGIN:VCARD','VERSION:3.0',`N:${CONTACT.last};${CONTACT.first};;;`,`FN:${CONTACT.name}`,`TITLE:${CONTACT.title}`,
+             `TEL;TYPE=CELL:${CONTACT.tel}`,`EMAIL;TYPE=INTERNET:${CONTACT.email}`,'END:VCARD'].join('\r\n') + '\r\n';
+  const blob = new Blob([v], { type:'text/vcard' }), url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'Gregory-Chevalier.vcf';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+});
+
+// ---- start ------------------------------------------------------------------------------------
+async function start() {
+  layout(); window.addEventListener('resize', layout);
+  try { await vIdle.play(); } catch (e) { /* the first tap starts it (iPhone rule) */ }
+  statusEl.hidden = true; startPump(); requestAnimationFrame(frame);
+  const kick = () => { if (vIdle.paused && mode === 'idle') vIdle.play().catch(()=>{}); };
+  document.addEventListener('touchstart', kick, { passive:true }); document.addEventListener('click', kick);
+  window.__holo = { get mode(){ return mode; }, setMode, seek(m, t) { setMode(m); const v = CLIPS[m]; v.pause(); v.currentTime = t; lastT = -1; }, get dots(){ return cur ? cur.b.reduce((n,a)=>n+a.length/2,0) : 0; } };
+}
+start();
+})();
+</script>
+</body>
+</html>
