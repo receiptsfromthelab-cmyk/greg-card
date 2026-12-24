@@ -63,7 +63,7 @@
   #camui { position:absolute; left:10px; right:10px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:18; padding:12px; border-radius:16px; background:rgba(2,18,11,.82); text-align:center; }
   #camui[hidden], #camui [hidden] { display:none; }
   #camui p { margin:0 0 10px; font-size:16px; line-height:1.35; color:#f2fff8; }
-  #camui button { margin:0 4px; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
+  #camui button { margin:4px 3px 0; padding:9px 12px !important; font-size:14px !important; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
   #how { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
   #how[hidden] { display:none; }
   #how li { margin:0 0 12px; }
@@ -102,7 +102,7 @@
   <button id="airdrop" type="button">AirDrop / Share</button>
   <div id="camui" hidden>
     <p id="camsay" aria-live="polite"></p>
-    <div><button id="camgo" type="button">Start camera</button><button id="camsmall" type="button" hidden>Smaller</button><button id="cambig" type="button" hidden>Bigger</button><button id="camx" type="button">Close</button></div>
+    <div><button id="camgo" type="button">Start camera</button><button id="camphoto" type="button" hidden>Take photo</button><button id="camrec" type="button" hidden>Leave a message</button><button id="camplay" type="button" hidden>Play message</button><button id="camsend" type="button" hidden>Send it</button><button id="camsmall" type="button" hidden>Smaller</button><button id="cambig" type="button" hidden>Bigger</button><button id="camx" type="button">Close</button></div>
   </div>
   <div id="status">Starting the hologram...</div>
   <button id="again" type="button" hidden>Tap to bring me back</button>
@@ -570,15 +570,18 @@ $('howClose').addEventListener('click', () => { $('how').hidden = true; });
     const fz = -(Math.cos(b)*Math.cos(g));
     aim = { yaw: Math.atan2(fx, fy)/d, pitch: Math.asin(Math.max(-1, Math.min(1, fz)))/d };
     draw();
+    if (stage === 'placed' && note && !recorder && seen !== looking()) { seen = looking(); say(seen ? 'You found my message. Tap Play message.' : 'There is a message where you left me. Turn back to find it.'); }
   }
   function step(next) {
     stage = next;
     $('camsmall').hidden = $('cambig').hidden = next === 'off' || next === 'ready';
+    $('camphoto').hidden = next === 'off' || next === 'ready'; showNote();
     $('camgo').textContent = { ready: 'Start camera', aim: 'Place me here', placed: 'Move me' }[next] || '';
     say({ ready: 'I can stand in your room. Your camera picture stays on your phone. Tap Start camera, then tap Allow.',
           aim: 'Hold your phone upright and point where you want me. Then tap Place me here.',
           placed: 'I\'m staying put. Turn away, then turn back to find me. Stay in the same spot.' }[next] || '');
     draw();
+    if (stage === 'placed' && note && !recorder) say(looking() ? 'You found my message. Tap Play message.' : 'There is a message where you left me. Turn back to find it.');
   }
   async function start() {
     try {                                                    // iPhone asks for motion access only from a tap
@@ -590,7 +593,7 @@ $('howClose').addEventListener('click', () => { $('how').hidden = true; });
   }
   function close() {
     stream?.getTracks().forEach(tr => tr.stop()); stream = null; $('cam').srcObject = null;
-    removeEventListener('deviceorientation', moved); body.classList.remove('cam'); aim = anchor = null; size = 0.75; step('off'); $('camui').hidden = true;
+    removeEventListener('deviceorientation', moved); recorder?.stop(); player?.pause(); body.classList.remove('cam'); aim = anchor = null; size = 0.75; step('off'); $('camui').hidden = true;
   }
   $('scanroom').addEventListener('click', () => { $('camui').hidden = false; step('ready'); });
   $('camgo').addEventListener('click', () => {
@@ -602,6 +605,50 @@ $('howClose').addEventListener('click', () => { $('how').hidden = true; });
   $('cambig').addEventListener('click', () => { size = Math.min(1.4, size + 0.12); draw(); });
   $('camsmall').addEventListener('click', () => { size = Math.max(0.3, size - 0.12); draw(); });
   $('camx').addEventListener('click', close);
+
+  // ---- photo: the camera picture with him in it, saved or sent only if the person chooses ----
+  async function hand(file) {                                // share sheet (Save Image, AirDrop, Messages) or download
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  const toFile = (url, name) => { const [head, data] = url.split(','), bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)); return new File([bytes], name, { type: head.slice(5).split(';')[0] }); };
+  $('camphoto').addEventListener('click', () => {
+    const W = innerWidth, H = innerHeight, v = $('cam'), c = document.createElement('canvas'), k = 2;
+    c.width = W*k; c.height = H*k; const g = c.getContext('2d'); g.scale(k, k);
+    const s = Math.max(W/v.videoWidth, H/v.videoHeight);
+    g.drawImage(v, (W - v.videoWidth*s)/2, (H - v.videoHeight*s)/2, v.videoWidth*s, v.videoHeight*s);
+    const [x, y] = (layers[0].style.translate || '0px 0px').split(' ').map(parseFloat);
+    g.translate((x || 0) + W/2, (y || 0) + H*0.85); g.scale(size, size); g.translate(-W/2, -H*0.85);
+    g.shadowColor = 'rgba(0,40,20,.9)'; g.shadowBlur = 6; g.drawImage($('dots'), 0, 0, W, H); g.shadowBlur = 0; g.drawImage($('dots'), 0, 0, W, H); g.drawImage($('dots'), 0, 0, W, H); g.globalCompositeOperation = 'screen'; g.drawImage($('glow'), 0, 0, W, H);
+    hand(toFile(c.toDataURL('image/jpeg', 0.9), 'hologram-photo.jpg'));
+  });
+
+  // ---- a voice message left where he stands; kept on this phone, sent only with Send it ----
+  let note = null, recorder = null, player = null, seen = null;
+  const store = () => import('./mycard.js');
+  const looking = () => Math.abs(parseFloat(layers[0].style.translate) || 0) < innerWidth*0.45;
+  function showNote() {
+    const here = stage === 'placed';
+    $('camrec').hidden = !here; $('camplay').hidden = $('camsend').hidden = !(here && note && !recorder);
+  }
+  store().then(m => m.loadNote()).then(n => { note = n || null; showNote(); });
+  $('camrec').addEventListener('click', async () => {
+    if (recorder) return recorder.stop();
+    let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return say('I need the microphone to record your message.'); }
+    const parts = []; recorder = new MediaRecorder(mic);
+    recorder.ondataavailable = e => e.data.size && parts.push(e.data);
+    recorder.onstop = async () => {
+      mic.getTracks().forEach(tr => tr.stop());
+      note = new Blob(parts, { type: recorder.mimeType.split(';')[0] }); recorder = null;
+      await (await store()).saveNote(note);
+      $('camrec').textContent = 'Record again'; showNote(); say('Message left here. Turn away, turn back, then tap Play message.');
+    };
+    recorder.start(); $('camrec').textContent = 'Stop'; showNote(); say('Recording. Say your message, then tap Stop.');
+    const mine = recorder; setTimeout(() => { if (recorder === mine) mine.stop(); }, 30000);
+  });
+  $('camplay').addEventListener('click', () => { player?.pause(); player = new Audio(URL.createObjectURL(note)); player.play(); if (mode === 'idle') setMode('wave'); });
+  $('camsend').addEventListener('click', () => hand(new File([note], note.type.includes('mp4') ? 'message.m4a' : 'message.webm', { type: note.type })));
 })();
 for (const v of [vTalk, vWave, vCross]) v.addEventListener('ended', toIdle);
 

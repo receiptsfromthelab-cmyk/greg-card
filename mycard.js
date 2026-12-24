@@ -14,6 +14,9 @@ async function run(mode, work) {
 export const saveCard = (card) => run('readwrite', (s) => s.put(card, 'mine'));
 export const loadCard = () => run('readonly', (s) => s.get('mine')).catch(() => null);
 
+export const saveNote = (note) => run('readwrite', (s) => s.put(note, 'note'));
+export const loadNote = () => run('readonly', (s) => s.get('note')).catch(() => null);
+
 export function vcard({ info, photo }) {
   const esc = (t) => String(t).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   const [first, ...rest] = info.name.split(/\s+/);
