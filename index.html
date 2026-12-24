@@ -65,7 +65,7 @@
   #camui p { margin:0 0 10px; font-size:16px; line-height:1.35; color:#f2fff8; }
   #camui button { margin:4px 3px 0; padding:9px 12px !important; font-size:14px !important; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
   #how, #lobby { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
-  #how[hidden], #lobby[hidden] { display:none; } #lobby { top:auto; max-height:62%; border-radius:22px 22px 0 0; border-top:2px solid rgba(110,255,185,.7); padding-top:6px; } #lobby h2 { margin:8px 0 0; font-size:20px; } #lobby p { font-size:14px; }
+  #how[hidden], #lobby[hidden] { display:none; } #lobby { top:auto; max-height:80%; border-radius:22px 22px 0 0; border-top:2px solid rgba(110,255,185,.7); padding-top:6px; } #lobby h2 { margin:8px 0 0; font-size:20px; } #lobby p { font-size:14px; }
   #bar { height:8px; border-radius:8px; background:rgba(110,255,185,.2); } #bar i { display:block; height:100%; border-radius:8px; background:#5dffb0; transition:width .4s; }
   #how section { animation:stepin .35s ease-out; } @keyframes stepin { from { opacity:0; translate:30px 0; } to { opacity:1; translate:0 0; } }
   #how .do, #lobby .do { background:rgba(90,65,0,.65); border-color:var(--gold); color:#fff3c4; font-weight:600; }
@@ -134,6 +134,9 @@
     <h2>Your door is ready</h2>
     <a class="do" id="go">Go into the room</a>
     <p>Nothing happens, or an error page? Open the <b>Tailscale</b> app, turn it <b>on</b>, come back to this page and tap again. We will wait. We have snacks.</p>
+    <button id="sendlink" type="button">Send the link to someone</button>
+    <button id="copylink" type="button">Copy the link</button>
+    <p id="linksaid" role="status">It fills in their room link for them. New people also need your Tailscale invite.</p>
     <button id="steps" type="button">Show me the setup steps</button>
     <button id="lobbyClose" type="button">Back to the card</button>
   </div>
@@ -584,6 +587,18 @@ if (localStorage.getItem('uai-guide') && !MINE) showHow(false);        // came b
 $('enter').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showHow());
 $('skip').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showStep(LINK));
 $('steps').addEventListener('click', () => { at = 0; showHow(); });
+// Only a phone that already knows the room can make this link; the public page never holds the room address.
+const doorLink = () => location.origin + location.pathname + '#room=' + encodeURIComponent(localStorage.getItem('uai-room'));
+async function copyDoor() {
+  try { await navigator.clipboard.writeText(doorLink()); $('linksaid').textContent = 'Copied. Paste it into your text.'; }
+  catch { $('linksaid').textContent = doorLink(); }
+}
+$('copylink').addEventListener('click', copyDoor);
+$('sendlink').addEventListener('click', async () => {
+  if (!navigator.share) return copyDoor();
+  try { await navigator.share({ title: 'U and I Room', text: 'Turn on Tailscale, then open this to get into the room.', url: doorLink() }); }
+  catch (e) { if (e.name !== 'AbortError') copyDoor(); }
+});
 $('lobbyClose').addEventListener('click', () => { $('lobby').hidden = true; });
 $('howClose').addEventListener('click', () => { $('how').hidden = true; localStorage.removeItem('uai-guide'); });
 // ---- Put me in your room: back camera behind the hologram; motion sensors keep him where he was placed --------
