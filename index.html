@@ -51,6 +51,7 @@
   #how { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
   #how[hidden] { display:none; }
   #how li { margin:0 0 12px; }
+  #how [hidden] { display:none; }
   #how a, #how button { display:block; box-sizing:border-box; width:100%; margin-top:12px; padding:14px; text-align:center; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:17px; text-decoration:none; }
   #moves { position:absolute; left:0; right:0; top:calc(114px + env(safe-area-inset-top)); display:flex; gap:10px; justify-content:center; }
   #moves button { padding:9px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.55); background:rgba(5,60,35,.45);
@@ -84,6 +85,8 @@
   <div id="hi" hidden>Hi, I'm back!</div>
   <div id="how" hidden role="dialog" aria-label="How to get into the room">
     <h2>Step into the room</h2>
+    <p id="offline" hidden><b>You are already set up.</b> Open Tailscale, turn it on, and tap the button again.</p>
+    <a id="anyway" hidden>Open the room anyway</a>
     <p>The room is private and invite only for now.</p>
     <ol>
       <li>Ask Greg for an invite. He will text it to you.</li>
@@ -363,19 +366,36 @@ function tapPlatform(e) {                        // tap the platform: he leaves;
 // ---- drawing every frame ---------------------------------------------------------------
 const dust = Array.from({length:70}, () => ({ x:Math.random(), y:Math.random(), s:0.5+Math.random()*1.6, v:0.012+Math.random()*0.03, p:Math.random()*6.28 }));
 let flick = 1, tPrev = performance.now();
-// A fine, fast ripple through the body, with a stronger surge running head to toe now and then, so he seems to
-// flicker in and out. The wide sweep over the whole screen stays as it is.
-function ripple(y) {
-  const u = (y - fy)/fh, d = u - ((now/2600) % 1.7);
-  const surge = Math.abs(d) < 0.14 ? Math.sin(u*230 - now/28)*(1 - Math.abs(d)/0.14)*0.04 : 0;
-  return (Math.sin(u*120 - now/65)*0.008 + surge)*fw*(u < 0.18 ? 0.45 : 1);          // gentler on the face
+// Thin waving lines that keep travelling down his body, each bent around whatever it crosses (head, chest, each
+// arm and leg) so he looks round. Only his own dots light up, so they never leave the outline.
+const COLS = 96, ROWS = 120;
+let lit = [], occ = new Uint8Array(COLS*ROWS), segs = [];
+function findSegments() {                                  // from the last frame: the solid stretches in every row
+  segs = [];
+  for (let r = 0; r < ROWS; r++) {
+    const list = []; let from = -1, last = -9;
+    for (let c = 0; c < COLS; c++) if (occ[r*COLS + c]) { if (c - last > 3) { if (from >= 0) list.push([from, last]); from = c; } last = c; }
+    if (from >= 0) list.push([from, last]);
+    segs.push(list);
+  }
+  occ = new Uint8Array(COLS*ROWS);
 }
-// Every 7 s he nearly fades out for half a second, stutters, and comes back.
-const fading = () => { const m = now % 7000; return m < 550 ? 1 - 0.6*Math.sin(m/550*Math.PI)*(0.7 + 0.3*Math.sin(m/23)) : 1; };
+function onLine(x, y) {
+  const col = ((x - fx)/fw*COLS) | 0, row = ((y - fy)/fh*ROWS) | 0;
+  if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+  occ[row*COLS + col] = 1;
+  const s = segs[row] && segs[row].find(g => col >= g[0] - 1 && col <= g[1] + 1); if (!s) return false;
+  const half = (s[1] - s[0] + 1)/2/COLS*fw, mid = fx + (s[0] + s[1] + 1)/2/COLS*fw;
+  const u = Math.max(-1, Math.min(1, (x - mid)/half));
+  const bend = half*0.42*Math.sqrt(1 - u*u);               // the middle dips, the sides wrap back up
+  const wave = Math.sin(u*8 - now/120)*fh*0.005;
+  const gap = fh*0.085, v = y - fy - bend - wave - now*gap/650;
+  return ((v % gap) + gap) % gap < fh*(y - fy < fh*0.17 ? 0.0028 : 0.0075);   // much finer over the face
+}
 function drawBuckets(c, set, mul, warp) {
   if (!set) return;
   const bs = fw/190, fs = fw/FACE.size;
-  mul *= fading();
+  lit = [];
   for (let k = 0; k < NB; k++) {
     const a = set.b[k]; if (!a.length) continue;
     const face = k >= 16, edge = (k >> 3) & 1, lvl = k & 7, b = (lvl + 0.5)/8 * flick;
@@ -387,10 +407,14 @@ function drawBuckets(c, set, mul, warp) {
     for (let j = 0; j < a.length; j += 2) {
       let x = fx + a[j]*fw, y = fy + a[j+1]*fh;
       if (warp) { const q = warp(x, y, j + k*7919); if (!q) continue; [x, y] = q; }
-      c.rect(x + ripple(y), y, Math.max(minZ,z), Math.max(minZ,z));
+      c.rect(x, y, Math.max(minZ,z), Math.max(minZ,z));
+      if (onLine(x, y)) lit.push(x, y);
     }
     c.fill();
   }
+  c.fillStyle = `rgba(215,255,235,${0.7*mul})`; c.beginPath();
+  for (let j = 0; j < lit.length; j += 2) c.rect(lit[j] - 0.3, lit[j+1] - 0.3, 2, 2);
+  c.fill();
 }
 function frame(t) {
   const dt = Math.min(0.05, (t - tPrev)/1000); tPrev = t;
@@ -405,6 +429,7 @@ function frame(t) {
   const p = progress(t), blur = en.v === 1 && p < 1 ? (1 - p)*4 : 0;
   dots.style.filter = blur ? `blur(${blur.toFixed(1)}px) brightness(${(1 + (1 - p)*0.4).toFixed(2)})` : '';
   now = t;
+  findSegments();
   drawBeam(c, p, false);
   if (p > 0) {
     c.save();
@@ -481,7 +506,21 @@ vCross.addEventListener('timeupdate', () => {
   setTimeout(() => { holding = false; if (mode === 'cross') vCross.play().catch(() => toIdle()); }, 8000 / speed);
 });
 vCross.addEventListener('ended', () => { delete vCross.dataset.held; });
-$('enter').addEventListener('click', () => { $('how').hidden = false; });
+const ROOM_HASH = '2309f336e0142d3a61e0c6a537b8aeac7fe717640139891ef82ac8de5c63b617';   // fingerprint of the only address this button will accept
+async function sha(text) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+(async function rememberRoom() {
+  const m = location.hash.match(/^#room=(.+)$/); if (!m) return;
+  try { const u = new URL(decodeURIComponent(m[1])); if (await sha(u.origin) === ROOM_HASH) localStorage.setItem('uai-room', u.href); } catch {}
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+function showHow(known) { $('how').hidden = false; $('anyway').hidden = !known; $('offline').hidden = !known; if (known) $('anyway').href = known; }
+$('enter').addEventListener('click', async () => {
+  const known = localStorage.getItem('uai-room'); if (!known) return showHow();
+  $('enter').textContent = 'Opening the room...';
+  try { await fetch(known, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(4000) }); location.href = known; }
+  catch { showHow(known); }                                       // Tailscale is probably off
+  $('enter').textContent = 'Step into the U and I Room';
+});
 $('howClose').addEventListener('click', () => { $('how').hidden = true; });
 for (const v of [vTalk, vWave, vCross]) v.addEventListener('ended', toIdle);
 
