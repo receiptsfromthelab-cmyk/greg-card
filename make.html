@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Create your own hologram</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:#02100a; color:#e8fff4; font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; padding:calc(16px + env(safe-area-inset-top)) 18px 32px; }
+  h1 { font-size:22px; font-weight:400; letter-spacing:.06em; text-align:center; }
+  label { display:block; margin:0 0 10px; }
+  input { display:block; width:100%; margin-top:4px; padding:12px; border-radius:10px; border:1px solid rgba(110,255,185,.6); background:#06281a; color:#fff; font-size:17px; }
+  button, a.btn { display:block; width:100%; margin-top:12px; padding:14px; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:#08432a; color:#e4fff2; font-size:17px; text-align:center; text-decoration:none; }
+  [hidden] { display:none !important; }
+  #stage { position:fixed; inset:0; z-index:5; background:#000; }
+  #view { width:100%; height:100%; object-fit:contain; }
+  #say { position:absolute; left:8px; right:8px; top:calc(10px + env(safe-area-inset-top)); text-align:center; font-size:30px; line-height:1.2; text-shadow:0 0 8px #000, 0 0 4px #000; }
+  #count { position:absolute; left:0; right:0; bottom:40px; text-align:center; font-size:64px; text-shadow:0 0 10px #000; }
+  #stop { position:absolute; right:10px; bottom:10px; width:auto; }
+  video { position:absolute; width:2px; height:2px; opacity:0; }
+</style></head><body>
+<h1>Create your own hologram</h1>
+<div id="form">
+  <label>Your name<input id="name" autocomplete="name"></label>
+  <label>Phone<input id="tel" type="tel" autocomplete="tel"></label>
+  <label>Email<input id="email" type="email" autocomplete="email"></label>
+  <p>Lean your phone on something about waist high. Stand well back so your <b>whole body</b> shows, head to feet, with good light and a plain wall if you can. Turn the sound up: it tells you what to do.</p>
+  <p>Your video and details stay on this phone. Nothing is uploaded. The cut-out tool is downloaded from Google the first time.</p>
+  <button id="front" type="button">Start (I can see myself)</button>
+  <button id="back" type="button">Start with the back camera (someone films me)</button>
+  <p id="problem" role="alert"></p>
+</div>
+<div id="done" hidden>
+  <p><b>Your hologram is ready.</b> It came back for you. Get in.</p>
+  <a class="btn" id="drop" hidden>Drop into the U and I Room</a>
+  <a class="btn" href="./?mine=1">See my hologram</a>
+  <button id="share" type="button">AirDrop my contact</button>
+  <button id="redo" type="button">Record again</button>
+</div>
+<div id="stage" hidden>
+  <canvas id="view" width="540" height="960"></canvas>
+  <div id="say" aria-live="assertive"></div><div id="count"></div>
+  <button id="stop" type="button">Cancel</button>
+</div>
+<video id="cam" muted playsinline></video>
+<script type="module" src="make.js"></script>
+</body></html>

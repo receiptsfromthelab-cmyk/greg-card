@@ -48,6 +48,22 @@
   #again { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); z-index:15; white-space:nowrap; padding:18px 26px; border-radius:999px; border:2px solid rgba(110,255,185,.8); background:rgba(5,60,35,.75); color:#e4fff2; font-size:19px; box-shadow:0 0 26px rgba(93,255,176,.6); }
   #hi { position:absolute; left:0; right:0; top:26%; z-index:15; text-align:center; font-size:34px; color:#f2fff8; text-shadow:0 0 14px #5dffb0, 0 0 6px #000; pointer-events:none; }
   #again[hidden], #hi[hidden] { display:none; }
+  #dots, #glow { transform-origin:50% 85%; }
+  body.breathe #dots, body.breathe #glow { animation:breathe 2.6s ease-in-out infinite alternate; }
+  @keyframes breathe { from { scale:1; } to { scale:1.012; } }
+  #cam { display:none; }
+  body.cam #cam { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:1; }
+  body.cam #bg, body.cam #scan, body.cam #title, body.cam #tag, body.cam #hear, body.cam #enter, body.cam #save, body.cam #scanroom, body.cam #label, body.cam #status, body.cam #again { display:none; }
+  #makeown, #airdrop { position:absolute; left:14px; padding:9px 13px; border-radius:12px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:14px; text-decoration:none; font-family:inherit; }
+  #airdrop { bottom:calc(14px + env(safe-area-inset-bottom)); left:auto; right:14px; }
+  #makeown { bottom:calc(14px + env(safe-area-inset-bottom)); }
+  #label { display:none; }
+  body.cam #makeown, body.cam #airdrop { display:none; }
+  #scanroom { position:absolute; right:14px; bottom:calc(58px + env(safe-area-inset-bottom)); max-width:150px; padding:11px 14px; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:14px; }
+  #camui { position:absolute; left:10px; right:10px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:18; padding:12px; border-radius:16px; background:rgba(2,18,11,.82); text-align:center; }
+  #camui[hidden], #camui [hidden] { display:none; }
+  #camui p { margin:0 0 10px; font-size:16px; line-height:1.35; color:#f2fff8; }
+  #camui button { margin:0 4px; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
   #how { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
   #how[hidden] { display:none; }
   #how li { margin:0 0 12px; }
@@ -65,6 +81,7 @@
 </head>
 <body>
 <div id="stage">
+  <video id="cam" muted playsinline webkit-playsinline></video>
   <canvas id="bg"></canvas>
   <canvas id="glow"></canvas>
   <canvas id="dots"></canvas>
@@ -80,6 +97,13 @@
   <button id="hear" type="button">Tap to hear me</button>
   <button id="enter" type="button">Step into the U and I Room</button>
   <button id="save" type="button">Save Contact</button>
+  <button id="scanroom" type="button">Put me in your room</button>
+  <a id="makeown" href="make.html">Create your own</a>
+  <button id="airdrop" type="button">AirDrop / Share</button>
+  <div id="camui" hidden>
+    <p id="camsay" aria-live="polite"></p>
+    <div><button id="camgo" type="button">Start camera</button><button id="camsmall" type="button" hidden>Smaller</button><button id="cambig" type="button" hidden>Bigger</button><button id="camx" type="button">Close</button></div>
+  </div>
   <div id="status">Starting the hologram...</div>
   <button id="again" type="button" hidden>Tap to bring me back</button>
   <div id="hi" hidden>Hi, I'm back!</div>
@@ -102,8 +126,10 @@
 </div>
 
 <script>
-(() => {
+(async () => {
 'use strict';
+// ./?mine=1 shows the card this phone made with Create your own (kept on the phone only).
+const MINE = new URLSearchParams(location.search).get('mine') ? await import('./mycard.js').then(m => m.loadCard().then(card => card && { ...m, card })).catch(() => null) : null;
 // ---- settings you can tune ------------------------------------------------
 const POINT_START = 9.8, POINT_END = 11.6;   // seconds into the talking clip when he points down at Save Contact
 const PW = 540, PH = 960;                    // size of one half of a cutout video (picture | mask)
@@ -145,7 +171,7 @@ function layout() {
   discX = W/2; discY = H*0.855;
   fx = discX - fw/2; fy = discY - FEET_AT*fh;
   saveBtn.style.left = Math.max(125, discX - fw*0.26) + 'px';
-  saveBtn.style.top  = (discY + Math.min(H*0.065, 46)) + 'px';
+  saveBtn.style.top  = (discY + Math.min(H*0.045, 30)) + 'px';
   drawBackground();
 }
 
@@ -358,7 +384,7 @@ function drawBeam(c, p, front) {
   }
 }
 function tapPlatform(e) {                        // tap the platform: he leaves; tap again: he comes back
-  if (e.target.closest('button, a, #how') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
+  if (document.body.classList.contains('cam') || e.target.closest('button, a, #how') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
   if (en.state === 'here') { en.state = 'out'; en.t0 = null; }
   else if (en.state === 'gone') { en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null; }
 }
@@ -407,13 +433,14 @@ function drawBuckets(c, set, mul, warp) {
     for (let j = 0; j < a.length; j += 2) {
       let x = fx + a[j]*fw, y = fy + a[j+1]*fh;
       if (warp) { const q = warp(x, y, j + k*7919); if (!q) continue; [x, y] = q; }
-      c.rect(x, y, Math.max(minZ,z), Math.max(minZ,z));
+      const jig = holding ? 1.3 : 0;                          // keeps him alive while the clip is paused
+      c.rect(x + jig*Math.sin(now/38 + j*1.7 + y*0.11), y + jig*0.6*Math.sin(now/47 + j*2.3), Math.max(minZ,z), Math.max(minZ,z));
       if (onLine(x, y)) lit.push(x, y);
     }
     c.fill();
   }
-  c.fillStyle = `rgba(215,255,235,${0.7*mul})`; c.beginPath();
-  for (let j = 0; j < lit.length; j += 2) c.rect(lit[j] - 0.3, lit[j+1] - 0.3, 2, 2);
+  c.fillStyle = `rgba(190,255,220,${0.22*mul})`; c.beginPath();
+  for (let j = 0; j < lit.length; j += 2) c.rect(lit[j], lit[j+1], 1.5, 1.5);
   c.fill();
 }
 function frame(t) {
@@ -434,7 +461,7 @@ function frame(t) {
   if (p > 0) {
     c.save();
     const warp = placeFigure(c, p), al = c.globalAlpha;
-    c.globalAlpha = al*UNDERLAY*(p**6); c.drawImage(uC, fx, fy, fw, fh); c.globalAlpha = al;
+    c.globalAlpha = document.body.classList.contains('cam') ? 0 : al*UNDERLAY*(p**6); c.drawImage(uC, fx, fy, fw, fh); c.globalAlpha = al;
     if (prev && k1 < 1) drawBuckets(c, prev, 1 - k1, warp);
     drawBuckets(c, cur, prev && k1 < 1 ? k1 : 1, warp);
     drawGlints(c, p);
@@ -492,7 +519,7 @@ $('again').addEventListener('click', () => {
   setTimeout(() => { away = false; quiet = 0; step = 0; $('hi').hidden = false; if (mode === 'idle') setMode('wave'); setTimeout(() => { $('hi').hidden = true; }, 3200); }, 2100);
 });
 setInterval(() => {
-  if (away || holding || mode !== 'idle' || en.state !== 'here' || document.hidden || !$('how').hidden) return;
+  if (away || holding || document.body.classList.contains('cam') || mode !== 'idle' || en.state !== 'here' || document.hidden || !$('how').hidden) return;
   quiet += 0.5 * speed;
   if (step === 0 && quiet >= 4) { step = 1; setMode('wave'); }
   else if (step === 1 && quiet >= 9) { step = 2; setMode('cross'); }
@@ -501,9 +528,9 @@ setInterval(() => {
 }, 500);
 // hold the crossed arms for a while instead of dropping them at once
 vCross.addEventListener('timeupdate', () => {
-  if (mode !== 'cross' || holding || vCross.dataset.held || !vCross.duration || vCross.currentTime < vCross.duration * 0.55) return;
-  holding = true; vCross.dataset.held = '1'; vCross.pause();
-  setTimeout(() => { holding = false; if (mode === 'cross') vCross.play().catch(() => toIdle()); }, 8000 / speed);
+  if (mode !== 'cross' || holding || vCross.dataset.held || vCross.currentTime < (Number.isFinite(vCross.duration) ? vCross.duration : Number(vCross.dataset.seconds)) * 0.55) return;
+  holding = true; vCross.dataset.held = '1'; vCross.pause(); document.body.classList.add('breathe');
+  setTimeout(() => { holding = false; document.body.classList.remove('breathe'); if (mode === 'cross') vCross.play().catch(() => toIdle()); }, 8000 / speed);
 });
 vCross.addEventListener('ended', () => { delete vCross.dataset.held; });
 const ROOM_HASH = '2309f336e0142d3a61e0c6a537b8aeac7fe717640139891ef82ac8de5c63b617';   // fingerprint of the only address this button will accept
@@ -522,10 +549,78 @@ $('enter').addEventListener('click', async () => {
   $('enter').textContent = 'Step into the U and I Room';
 });
 $('howClose').addEventListener('click', () => { $('how').hidden = true; });
+// ---- Put me in your room: back camera behind the hologram; motion sensors keep him where he was placed --------
+// The camera picture stays on the phone: it is only shown, never recorded or sent.
+(function roomCamera() {
+  const body = document.body, say = text => { $('camsay').textContent = text; };
+  const layers = [$('dots'), $('glow')], HFOV = 48, VFOV = 78;
+  let stage = 'off', stream = null, aim = null, anchor = null, size = 0.75;
+  const wrap = d => ((d + 540) % 360) - 180;
+  function draw() {
+    let x = 0, y = 0;
+    if (stage === 'placed' && aim && anchor) { x = -wrap(aim.yaw - anchor.yaw)/HFOV*innerWidth; y = (aim.pitch - anchor.pitch)/VFOV*innerHeight; }
+    for (const el of layers) el.style.translate = stage === 'off' ? '' : `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    for (const el of layers) el.style.transform = stage === 'off' ? '' : `scale(${size})`;
+  }
+  function moved(e) {                                        // which way the back of the phone points
+    if (e.alpha == null) return;
+    const d = Math.PI/180, a = e.alpha*d, b = e.beta*d, g = e.gamma*d;
+    const fx = -(Math.cos(a)*Math.sin(g) + Math.sin(a)*Math.sin(b)*Math.cos(g));
+    const fy = -(Math.sin(a)*Math.sin(g) - Math.cos(a)*Math.sin(b)*Math.cos(g));
+    const fz = -(Math.cos(b)*Math.cos(g));
+    aim = { yaw: Math.atan2(fx, fy)/d, pitch: Math.asin(Math.max(-1, Math.min(1, fz)))/d };
+    draw();
+  }
+  function step(next) {
+    stage = next;
+    $('camsmall').hidden = $('cambig').hidden = next === 'off' || next === 'ready';
+    $('camgo').textContent = { ready: 'Start camera', aim: 'Place me here', placed: 'Move me' }[next] || '';
+    say({ ready: 'I can stand in your room. Your camera picture stays on your phone. Tap Start camera, then tap Allow.',
+          aim: 'Hold your phone upright and point where you want me. Then tap Place me here.',
+          placed: 'I\'m staying put. Turn away, then turn back to find me. Stay in the same spot.' }[next] || '');
+    draw();
+  }
+  async function start() {
+    try {                                                    // iPhone asks for motion access only from a tap
+      if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+      addEventListener('deviceorientation', moved);
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      $('cam').srcObject = stream; await $('cam').play(); body.classList.add('cam'); step('aim');
+    } catch { say('I need the camera for this. Allow it in your browser settings, then tap Start camera again.'); }
+  }
+  function close() {
+    stream?.getTracks().forEach(tr => tr.stop()); stream = null; $('cam').srcObject = null;
+    removeEventListener('deviceorientation', moved); body.classList.remove('cam'); aim = anchor = null; size = 0.75; step('off'); $('camui').hidden = true;
+  }
+  $('scanroom').addEventListener('click', () => { $('camui').hidden = false; step('ready'); });
+  $('camgo').addEventListener('click', () => {
+    if (stage === 'ready') return start();
+    if (stage === 'placed') { anchor = null; return step('aim'); }
+    if (!aim) return say('Your phone is not sharing motion, so I cannot stay put. Close this, reopen the page and tap Allow.');
+    anchor = aim; step('placed');
+  });
+  $('cambig').addEventListener('click', () => { size = Math.min(1.4, size + 0.12); draw(); });
+  $('camsmall').addEventListener('click', () => { size = Math.max(0.3, size - 0.12); draw(); });
+  $('camx').addEventListener('click', close);
+})();
 for (const v of [vTalk, vWave, vCross]) v.addEventListener('ended', toIdle);
 
 // ---- Save Contact (a vCard built on the phone; nothing is sent anywhere) ---------------------
+if (MINE) {
+  const { card } = MINE;
+  for (const [name, v] of Object.entries(CLIPS)) v.src = URL.createObjectURL(card.clips[name].blob);
+  vCross.dataset.seconds = card.clips.cross.seconds;
+  $('title').textContent = card.info.name; $('tag').textContent = 'My hologram';
+  $('enter').hidden = true; $('scanroom').textContent = 'Put me in your room';
+}
+$('airdrop').addEventListener('click', async () => {
+  if (MINE) return MINE.shareContact(MINE.card);
+  const url = location.origin + location.pathname;
+  if (navigator.share) { try { await navigator.share({ title: 'U and I Room', url }); } catch {} return; }
+  await navigator.clipboard.writeText(url); $('airdrop').textContent = 'Link copied';
+});
 saveBtn.addEventListener('click', () => {
+  if (MINE) return MINE.shareContact(MINE.card);
   const v = ['BEGIN:VCARD','VERSION:3.0',`N:${CONTACT.last};${CONTACT.first};;;`,`FN:${CONTACT.name}`,`TITLE:${CONTACT.title}`,
              `TEL;TYPE=CELL:${CONTACT.tel}`,`EMAIL;TYPE=INTERNET:${CONTACT.email}`,'END:VCARD'].join('\r\n') + '\r\n';
   const blob = new Blob([v], { type:'text/vcard' }), url = URL.createObjectURL(blob);
