@@ -112,7 +112,7 @@
   <button id="again" type="button" hidden>Tap to bring me back</button>
   <div id="hi" hidden>Hi, I'm back!</div>
   <div id="how" hidden role="dialog" aria-label="Get into the room">
-    <div id="bar"><i></i></div><p id="stepno"></p>
+    <button id="howX" type="button">Close, back to the card</button><div id="bar"><i></i></div><p id="stepno"></p>
     <section><h2>Get your golden ticket</h2><p>This room is invite only. Very exclusive. There is a dog.</p><p>Text Greg and ask for an invite. He sends back two links: an <b>invite</b> and a <b>room link</b>.</p>
       <a class="do" href="sms:+17342060195?&amp;body=Hi%20Greg%2C%20can%20I%20get%20an%20invite%20to%20the%20U%20and%20I%20Room%3F">Text Greg</a></section>
     <section><h2>Get your secret door</h2><p>It is a free app called Tailscale. No, you do not have to understand it. Nobody does at first.</p><p>Install it, then come back here.</p>
@@ -122,7 +122,8 @@
     <section><h2>Flip the switch</h2><p>Open the Tailscale app and turn it <b>on</b>. If your phone asks to add a VPN, tap <b>Allow</b>.</p><p>That is the whole tech part. You may now brag.</p></section>
     <section><h2>Paste your room link</h2><p>In your texts, press and hold Greg's <b>room link</b>, tap Copy, then paste it here.</p>
       <input id="roomlink" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Paste the room link">
-      <button class="do" id="roomsave" type="button">Check my link</button><p id="roomsaid" role="status"></p></section>
+      <button class="do" id="roompaste" type="button">Paste my link</button><button id="roomsave" type="button">Check my link</button><p id="roomsaid" role="status"></p>
+      <a href="sms:+17342060195?&amp;body=Can%20you%20send%20me%20the%20room%20link%3F">No link? Text Greg for it</a></section>
     <section><h2>Headphones on</h2><p>Earbuds are fine. Without them everybody hears everybody twice, and once is plenty.</p></section>
     <section><h2>Make your entrance</h2><p id="offline" hidden><b>The door is not answering.</b> Open Tailscale, check it is on, then try again.</p><p>In the room: tap to join, type your name, then <b>Turn on my mic</b>. Arrive like you own the couch.</p>
       <a class="do" id="anyway">Step into the room</a></section>
@@ -529,6 +530,25 @@ function burst() {
     if (k < 1) requestAnimationFrame(frame); else cv.remove();
   })(t0);
 }
+// Card sounds: made on the spot, only after a tap (phones require it).
+let cardAudio = null;
+function swirlZap(ctx) {
+  const t = ctx.currentTime, o = ctx.createOscillator(), wob = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.7); o.frequency.exponentialRampToValueAtTime(60, t + 0.9);
+  wob.frequency.setValueAtTime(6, t); wob.frequency.linearRampToValueAtTime(30, t + 0.7); depth.gain.value = 120; wob.connect(depth).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.6); g.gain.exponentialRampToValueAtTime(0.16, t + 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+  o.connect(g).connect(ctx.destination); o.start(t); wob.start(t); o.stop(t + 1); wob.stop(t + 1);
+}
+function blip(ctx) {
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.07);
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.11);
+}
+function sound(kind) {
+  try { cardAudio ||= new (window.AudioContext || window.webkitAudioContext)(); cardAudio.resume(); (kind === "zap" ? swirlZap : blip)(cardAudio); } catch {}
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('button, a'); if (b) sound(b.id === 'enter' || b.id === 'again' || b.id === 'go' || b.id === 'anyway' ? 'zap' : 'blip'); });
 function leave() { if (en.state !== 'here') return; away = true; burst(); en.state = 'out'; en.t0 = null; hearBtn.hidden = true; $('again').hidden = false; }
 $('again').addEventListener('click', () => {
   $('again').hidden = true; hearBtn.hidden = false;
@@ -576,12 +596,18 @@ function showHow() { $('lobby').hidden = true; $('how').hidden = false; $('offli
 function showLobby() { $('how').hidden = true; localStorage.removeItem('uai-guide'); $('go').href = localStorage.getItem('uai-room'); $('lobby').hidden = false; }
 $('next').addEventListener('click', () => showStep(at === FLIP && localStorage.getItem('uai-room') ? at + 2 : at + 1));
 $('prev').addEventListener('click', () => showStep(at - 1));
-$('roomsave').addEventListener('click', async () => {
+async function checkLink(quietly) {
   let ok = false;
   try { const found = $('roomlink').value.match(/https:\/\/\S+/), u = new URL(found[0]), m = u.hash.match(/^#room=(.+)$/), r = m ? new URL(decodeURIComponent(m[1])) : u;
     if (await sha(r.origin) === ROOM_HASH) { localStorage.setItem('uai-room', r.href); ok = true; } } catch {}
-  $('roomsaid').textContent = ok ? 'That is the one. Your door knows you now.' : 'Hmm, that is not it. Copy the whole room link Greg texted you.';
+  if (ok || !quietly) $('roomsaid').textContent = ok ? 'That is the one. Tap Done, next.' : 'Hmm, that is not it. Copy the whole room link Greg texted you.';
   showStep(at);
+}
+$('roomsave').addEventListener('click', () => checkLink());
+$('roomlink').addEventListener('input', () => checkLink(true));         // a pasted link is checked at once
+$('roompaste').addEventListener('click', async () => {
+  try { $('roomlink').value = await navigator.clipboard.readText(); checkLink(); }
+  catch { $('roomlink').focus(); $('roomsaid').textContent = 'Press and hold the box above, then tap Paste.'; }
 });
 if (localStorage.getItem('uai-guide') && !MINE) showHow(false);        // came back mid-way (the phone may have reloaded the page)
 $('enter').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showHow());
@@ -600,7 +626,7 @@ $('sendlink').addEventListener('click', async () => {
   catch (e) { if (e.name !== 'AbortError') copyDoor(); }
 });
 $('lobbyClose').addEventListener('click', () => { $('lobby').hidden = true; });
-$('howClose').addEventListener('click', () => { $('how').hidden = true; localStorage.removeItem('uai-guide'); });
+for (const id of ['howClose', 'howX']) $(id).addEventListener('click', () => { $('how').hidden = true; localStorage.removeItem('uai-guide'); });
 // ---- Put me in your room: back camera behind the hologram; motion sensors keep him where he was placed --------
 // The camera picture stays on the phone: it is only shown, never recorded or sent.
 (function roomCamera() {
