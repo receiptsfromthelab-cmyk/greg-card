@@ -64,11 +64,15 @@
   #camui[hidden], #camui [hidden] { display:none; }
   #camui p { margin:0 0 10px; font-size:16px; line-height:1.35; color:#f2fff8; }
   #camui button { margin:4px 3px 0; padding:9px 12px !important; font-size:14px !important; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
-  #how { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
-  #how[hidden] { display:none; }
-  #how li { margin:0 0 12px; }
+  #how, #lobby { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
+  #how[hidden], #lobby[hidden] { display:none; } #lobby { top:auto; max-height:62%; border-radius:22px 22px 0 0; border-top:2px solid rgba(110,255,185,.7); padding-top:6px; } #lobby h2 { margin:8px 0 0; font-size:20px; } #lobby p { font-size:14px; }
+  #bar { height:8px; border-radius:8px; background:rgba(110,255,185,.2); } #bar i { display:block; height:100%; border-radius:8px; background:#5dffb0; transition:width .4s; }
+  #how section { animation:stepin .35s ease-out; } @keyframes stepin { from { opacity:0; translate:30px 0; } to { opacity:1; translate:0 0; } }
+  #how .do, #lobby .do { background:rgba(90,65,0,.65); border-color:var(--gold); color:#fff3c4; font-weight:600; }
+  #how input { width:100%; box-sizing:border-box; padding:13px; border-radius:12px; border:1px solid rgba(110,255,185,.7); background:#06281a; color:#fff; font-size:16px; }
+  #nav { display:flex; gap:10px; margin-top:18px; } #nav button:disabled { opacity:.4; }
   #how [hidden] { display:none; }
-  #how a, #how button { display:block; box-sizing:border-box; width:100%; margin-top:12px; padding:14px; text-align:center; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:17px; text-decoration:none; }
+  #how a, #how button, #lobby a, #lobby button { display:block; box-sizing:border-box; width:100%; margin-top:12px; padding:14px; text-align:center; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:17px; text-decoration:none; }
   #moves { position:absolute; left:0; right:0; top:calc(114px + env(safe-area-inset-top)); display:flex; gap:10px; justify-content:center; }
   #moves button { padding:9px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.55); background:rgba(5,60,35,.45);
     color:#d4ffec; font-size:14px; }
@@ -107,20 +111,31 @@
   <div id="status">Starting the hologram...</div>
   <button id="again" type="button" hidden>Tap to bring me back</button>
   <div id="hi" hidden>Hi, I'm back!</div>
-  <div id="how" hidden role="dialog" aria-label="How to get into the room">
-    <h2>Step into the room</h2>
-    <p id="offline" hidden><b>You are already set up.</b> Open Tailscale, turn it on, and tap the button again.</p>
-    <a id="anyway" hidden>Open the room anyway</a>
-    <p>The room is private and invite only for now.</p>
-    <ol>
-      <li>Ask Greg for an invite. He will text it to you.</li>
-      <li>Get the free Tailscale app. It is your private door to the room.</li>
-      <li>Open Greg's invite, sign in with your own Apple or Google account, and turn Tailscale on.</li>
-      <li>Tap the room link Greg texts you. It opens in your web browser. Any Wi-Fi or cellular works.</li>
-      <li>Put on headphones. Tap to join, type your name, then tap Turn on my mic.</li>
-    </ol>
-    <a href="https://tailscale.com/download" target="_blank" rel="noopener">Get Tailscale</a>
-    <button id="howClose" type="button">Back</button>
+  <div id="how" hidden role="dialog" aria-label="Get into the room">
+    <div id="bar"><i></i></div><p id="stepno"></p>
+    <section><h2>Get your golden ticket</h2><p>This room is invite only. Very exclusive. There is a dog.</p><p>Text Greg and ask for an invite. He sends back two links: an <b>invite</b> and a <b>room link</b>.</p>
+      <a class="do" href="sms:+17342060195?&amp;body=Hi%20Greg%2C%20can%20I%20get%20an%20invite%20to%20the%20U%20and%20I%20Room%3F">Text Greg</a></section>
+    <section><h2>Get your secret door</h2><p>It is a free app called Tailscale. No, you do not have to understand it. Nobody does at first.</p><p>Install it, then come back here.</p>
+      <a class="do" href="https://apps.apple.com/us/app/tailscale/id1470499037" target="_blank" rel="noopener">iPhone or iPad: get it</a>
+      <a class="do" href="https://tailscale.com/download" target="_blank" rel="noopener">Anything else: get it</a></section>
+    <section><h2>Open your invite</h2><p>Go to your texts and tap Greg's <b>invite</b> link. Sign in with your own Apple or Google account.</p><p>Then come back. We saved your spot. We are thoughtful like that.</p></section>
+    <section><h2>Flip the switch</h2><p>Open the Tailscale app and turn it <b>on</b>. If your phone asks to add a VPN, tap <b>Allow</b>.</p><p>That is the whole tech part. You may now brag.</p></section>
+    <section><h2>Paste your room link</h2><p>In your texts, press and hold Greg's <b>room link</b>, tap Copy, then paste it here.</p>
+      <input id="roomlink" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Paste the room link">
+      <button class="do" id="roomsave" type="button">Check my link</button><p id="roomsaid" role="status"></p></section>
+    <section><h2>Headphones on</h2><p>Earbuds are fine. Without them everybody hears everybody twice, and once is plenty.</p></section>
+    <section><h2>Make your entrance</h2><p id="offline" hidden><b>The door is not answering.</b> Open Tailscale, check it is on, then try again.</p><p>In the room: tap to join, type your name, then <b>Turn on my mic</b>. Arrive like you own the couch.</p>
+      <a class="do" id="anyway">Step into the room</a></section>
+    <div id="nav"><button id="prev" type="button">Back</button><button id="next" type="button">Done, next</button></div>
+    <button id="skip" type="button">Already set up? Go straight in</button>
+    <button id="howClose" type="button">Close</button>
+  </div>
+  <div id="lobby" class="panel" hidden role="dialog" aria-label="Your door to the room">
+    <h2>Your door is ready</h2>
+    <a class="do" id="go">Go into the room</a>
+    <p>Nothing happens, or an error page? Open the <b>Tailscale</b> app, turn it <b>on</b>, come back to this page and tap again. We will wait. We have snacks.</p>
+    <button id="steps" type="button">Show me the setup steps</button>
+    <button id="lobbyClose" type="button">Back to the card</button>
   </div>
   <div id="label">Hologram made from a real video</div>
 </div>
@@ -540,25 +555,52 @@ async function sha(text) { return [...new Uint8Array(await crypto.subtle.digest(
   try { const u = new URL(decodeURIComponent(m[1])); if (await sha(u.origin) === ROOM_HASH) localStorage.setItem('uai-room', u.href); } catch {}
   history.replaceState(null, '', location.pathname + location.search);
 })();
-function showHow(known) { $('how').hidden = false; $('anyway').hidden = !known; $('offline').hidden = !known; if (known) $('anyway').href = known; }
-$('enter').addEventListener('click', async () => {
-  const known = localStorage.getItem('uai-room'); if (!known) return showHow();
-  $('enter').textContent = 'Opening the room...';
-  try { await fetch(known, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(4000) }); location.href = known; }
-  catch { showHow(known); }                                       // Tailscale is probably off
-  $('enter').textContent = 'Step into the U and I Room';
+// The guide: one step at a time, remembered, so leaving for another app and coming back picks up where they were.
+const steps = [...document.querySelectorAll('#how section')], LINK = 4, LAST = steps.length - 1, FLIP = 3;
+let at = Math.min(LAST, Number(localStorage.getItem('uai-step')) || 0);
+function showStep(n) {
+  at = Math.max(0, Math.min(LAST, n)); localStorage.setItem('uai-step', at);
+  steps.forEach((s, i) => { s.hidden = i !== at; });
+  const known = localStorage.getItem('uai-room');
+  $('stepno').textContent = 'Step ' + (at + 1) + ' of ' + steps.length;
+  document.querySelector('#bar i').style.width = (at + 1) / steps.length * 100 + '%';
+  $('prev').disabled = at === 0; $('next').hidden = at === LAST; $('next').disabled = at === LINK && !known;
+  if (known) $('anyway').href = known;
+  $('how').scrollTop = 0;
+}
+function showHow() { $('lobby').hidden = true; $('how').hidden = false; $('offline').hidden = true; localStorage.setItem('uai-guide', '1'); showStep(at); }
+// The lobby: for a phone that already knows the room. A plain link, so no browser check can turn it away, and it stays put to come back to.
+function showLobby() { $('how').hidden = true; localStorage.removeItem('uai-guide'); $('go').href = localStorage.getItem('uai-room'); $('lobby').hidden = false; }
+$('next').addEventListener('click', () => showStep(at === FLIP && localStorage.getItem('uai-room') ? at + 2 : at + 1));
+$('prev').addEventListener('click', () => showStep(at - 1));
+$('roomsave').addEventListener('click', async () => {
+  let ok = false;
+  try { const found = $('roomlink').value.match(/https:\/\/\S+/), u = new URL(found[0]), m = u.hash.match(/^#room=(.+)$/), r = m ? new URL(decodeURIComponent(m[1])) : u;
+    if (await sha(r.origin) === ROOM_HASH) { localStorage.setItem('uai-room', r.href); ok = true; } } catch {}
+  $('roomsaid').textContent = ok ? 'That is the one. Your door knows you now.' : 'Hmm, that is not it. Copy the whole room link Greg texted you.';
+  showStep(at);
 });
-$('howClose').addEventListener('click', () => { $('how').hidden = true; });
+if (localStorage.getItem('uai-guide') && !MINE) showHow(false);        // came back mid-way (the phone may have reloaded the page)
+$('enter').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showHow());
+$('skip').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showStep(LINK));
+$('steps').addEventListener('click', () => { at = 0; showHow(); });
+$('lobbyClose').addEventListener('click', () => { $('lobby').hidden = true; });
+$('howClose').addEventListener('click', () => { $('how').hidden = true; localStorage.removeItem('uai-guide'); });
 // ---- Put me in your room: back camera behind the hologram; motion sensors keep him where he was placed --------
 // The camera picture stays on the phone: it is only shown, never recorded or sent.
 (function roomCamera() {
   const body = document.body, say = text => { $('camsay').textContent = text; };
-  const layers = [$('dots'), $('glow')], HFOV = 48, VFOV = 78;
+  const layers = [$('dots'), $('glow')];
+  const LONG_FOV = 64;       // degrees an iPhone's main camera covers along the long side of its video
   let stage = 'off', stream = null, aim = null, anchor = null, size = 0.75;
   const wrap = d => ((d + 540) % 360) - 180;
   function draw() {
     let x = 0, y = 0;
-    if (stage === 'placed' && aim && anchor) { x = -wrap(aim.yaw - anchor.yaw)/HFOV*innerWidth; y = (aim.pitch - anchor.pitch)/VFOV*innerHeight; }
+    if (stage === 'placed' && aim && anchor) { // move him by exactly as many screen pixels as the room behind him moves
+      const v = $('cam'), cover = Math.max(innerWidth/(v.videoWidth || innerWidth), innerHeight/(v.videoHeight || innerHeight));
+      const long = Math.max(v.videoWidth || 0, v.videoHeight || 0)*cover || innerHeight;
+      const f = long/2/Math.tan(LONG_FOV/2*Math.PI/180), px = d => f*Math.tan(Math.max(-80, Math.min(80, d))*Math.PI/180);
+      x = -px(wrap(aim.yaw - anchor.yaw)); y = px(aim.pitch - anchor.pitch); }
     for (const el of layers) el.style.translate = stage === 'off' ? '' : `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     for (const el of layers) el.style.transform = stage === 'off' ? '' : `scale(${size})`;
   }
