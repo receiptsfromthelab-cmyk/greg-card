@@ -44,6 +44,14 @@
   @keyframes pulse { from { box-shadow:0 0 10px rgba(255,210,74,.4), inset 0 0 8px rgba(255,210,74,.2); transform:translate(-50%,-50%) scale(1); }
                      to   { box-shadow:0 0 44px 8px rgba(255,210,74,.95), inset 0 0 18px rgba(255,210,74,.6); transform:translate(-50%,-50%) scale(1.09); } }
 
+  #enter { position:absolute; left:50%; transform:translateX(-50%); top:calc(116px + env(safe-area-inset-top)); white-space:nowrap; padding:10px 18px; border-radius:999px; border:2px solid var(--gold); background:rgba(60,45,0,.55); color:#fff3c4; font-size:15px; font-weight:600; }
+  #again { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); z-index:15; white-space:nowrap; padding:18px 26px; border-radius:999px; border:2px solid rgba(110,255,185,.8); background:rgba(5,60,35,.75); color:#e4fff2; font-size:19px; box-shadow:0 0 26px rgba(93,255,176,.6); }
+  #hi { position:absolute; left:0; right:0; top:26%; z-index:15; text-align:center; font-size:34px; color:#f2fff8; text-shadow:0 0 14px #5dffb0, 0 0 6px #000; pointer-events:none; }
+  #again[hidden], #hi[hidden] { display:none; }
+  #how { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
+  #how[hidden] { display:none; }
+  #how li { margin:0 0 12px; }
+  #how a, #how button { display:block; box-sizing:border-box; width:100%; margin-top:12px; padding:14px; text-align:center; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:17px; text-decoration:none; }
   #moves { position:absolute; left:0; right:0; top:calc(114px + env(safe-area-inset-top)); display:flex; gap:10px; justify-content:center; }
   #moves button { padding:9px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.55); background:rgba(5,60,35,.45);
     color:#d4ffec; font-size:14px; }
@@ -69,9 +77,24 @@
   <div id="tag">A private space for the people who matter.</div>
   <div id="cap" aria-live="polite"></div>
   <button id="hear" type="button">Tap to hear me</button>
-  <div id="moves"><button id="bWave" type="button">Wave</button><button id="bCross" type="button">Arm cross</button></div>
+  <button id="enter" type="button">Step into the U and I Room</button>
   <button id="save" type="button">Save Contact</button>
   <div id="status">Starting the hologram...</div>
+  <button id="again" type="button" hidden>Tap to bring me back</button>
+  <div id="hi" hidden>Hi, I'm back!</div>
+  <div id="how" hidden role="dialog" aria-label="How to get into the room">
+    <h2>Step into the room</h2>
+    <p>The room is private and invite only for now.</p>
+    <ol>
+      <li>Ask Greg for an invite. He will text it to you.</li>
+      <li>Get the free Tailscale app. It is your private door to the room.</li>
+      <li>Open Greg's invite, sign in with your own Apple or Google account, and turn Tailscale on.</li>
+      <li>Tap the room link Greg texts you. It opens in your web browser. Any Wi-Fi or cellular works.</li>
+      <li>Put on headphones. Tap to join, type your name, then tap Turn on my mic.</li>
+    </ol>
+    <a href="https://tailscale.com/download" target="_blank" rel="noopener">Get Tailscale</a>
+    <button id="howClose" type="button">Back</button>
+  </div>
   <div id="label">Hologram made from a real video</div>
 </div>
 
@@ -99,7 +122,7 @@ const vIdle = $('vIdle'), vWave = $('vWave'), vCross = $('vCross'), vTalk = $('v
 const CLIPS = { idle:vIdle, wave:vWave, cross:vCross, talking:vTalk };
 const bg = $('bg'), glow = $('glow'), dots = $('dots');
 const bctx = bg.getContext('2d'), gctx = glow.getContext('2d'), dctx = dots.getContext('2d');
-const hearBtn = $('hear'), saveBtn = $('save'), bWave = $('bWave'), bCross = $('bCross'), statusEl = $('status');
+const hearBtn = $('hear'), saveBtn = $('save'), statusEl = $('status');
 let W = 0, H = 0, DPR = 1, fw = 0, fh = 0, fx = 0, fy = 0, discX = 0, discY = 0;
 let mode = 'idle', activeVideo = vIdle;
 let cur = null, prev = null, switchAt = -1e9, lastT = -1;
@@ -332,7 +355,7 @@ function drawBeam(c, p, front) {
   }
 }
 function tapPlatform(e) {                        // tap the platform: he leaves; tap again: he comes back
-  if (e.target.closest('button') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
+  if (e.target.closest('button, a, #how') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
   if (en.state === 'here') { en.state = 'out'; en.t0 = null; }
   else if (en.state === 'gone') { en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null; }
 }
@@ -340,9 +363,19 @@ function tapPlatform(e) {                        // tap the platform: he leaves;
 // ---- drawing every frame ---------------------------------------------------------------
 const dust = Array.from({length:70}, () => ({ x:Math.random(), y:Math.random(), s:0.5+Math.random()*1.6, v:0.012+Math.random()*0.03, p:Math.random()*6.28 }));
 let flick = 1, tPrev = performance.now();
+// A fine, fast ripple through the body, with a stronger surge running head to toe now and then, so he seems to
+// flicker in and out. The wide sweep over the whole screen stays as it is.
+function ripple(y) {
+  const u = (y - fy)/fh, d = u - ((now/2600) % 1.7);
+  const surge = Math.abs(d) < 0.14 ? Math.sin(u*230 - now/28)*(1 - Math.abs(d)/0.14)*0.04 : 0;
+  return (Math.sin(u*120 - now/65)*0.008 + surge)*fw*(u < 0.18 ? 0.45 : 1);          // gentler on the face
+}
+// Every 7 s he nearly fades out for half a second, stutters, and comes back.
+const fading = () => { const m = now % 7000; return m < 550 ? 1 - 0.6*Math.sin(m/550*Math.PI)*(0.7 + 0.3*Math.sin(m/23)) : 1; };
 function drawBuckets(c, set, mul, warp) {
   if (!set) return;
   const bs = fw/190, fs = fw/FACE.size;
+  mul *= fading();
   for (let k = 0; k < NB; k++) {
     const a = set.b[k]; if (!a.length) continue;
     const face = k >= 16, edge = (k >> 3) & 1, lvl = k & 7, b = (lvl + 0.5)/8 * flick;
@@ -354,7 +387,7 @@ function drawBuckets(c, set, mul, warp) {
     for (let j = 0; j < a.length; j += 2) {
       let x = fx + a[j]*fw, y = fy + a[j+1]*fh;
       if (warp) { const q = warp(x, y, j + k*7919); if (!q) continue; [x, y] = q; }
-      c.rect(x, y, Math.max(minZ,z), Math.max(minZ,z));
+      c.rect(x + ripple(y), y, Math.max(minZ,z), Math.max(minZ,z));
     }
     c.fill();
   }
@@ -404,12 +437,52 @@ function setMode(m) {
   if (m === 'talking') v.muted = false;
   v.play().catch(() => { if (m !== 'idle') setMode('idle'); });
   startPump();
-  hearBtn.hidden = m === 'talking'; bWave.disabled = bCross.disabled = m !== 'idle';
+  hearBtn.hidden = m === 'talking';
 }
 const toIdle = () => setMode('idle');
 hearBtn.addEventListener('click', () => { if (mode === 'idle') setMode('talking'); });
-bWave.addEventListener('click', () => { if (mode === 'idle') setMode('wave'); });
-bCross.addEventListener('click', () => { if (mode === 'idle') setMode('cross'); });
+// His routine when left alone: wave, stand a while with arms crossed, wave again, then burst and vanish.
+// Any tap starts the clock over. "Tap to bring me back" beams him in again.
+const speed = Number(new URLSearchParams(location.search).get('fast')) || 1;     // for testing only
+let quiet = 0, step = 0, holding = false, away = false;
+document.addEventListener('pointerdown', () => { if (!away) { quiet = 0; step = 0; } });
+function burst() {
+  const cv = document.createElement('canvas'), w = cv.width = innerWidth, h = cv.height = innerHeight, c = cv.getContext('2d');
+  cv.style.cssText = 'position:fixed;inset:0;z-index:10;pointer-events:none'; document.body.append(cv);
+  const cx = w / 2, cy = h * 0.52, bits = Array.from({ length: 220 }, () => { const a = Math.random() * 6.28, v = 60 + Math.random() * 420; return { dx: Math.cos(a) * v, dy: Math.sin(a) * v, s: 1.5 + Math.random() * 3.5 }; });
+  const t0 = performance.now();
+  (function frame(now) {
+    const k = Math.min(1, (now - t0) / 1400), out = 1 - (1 - k) * (1 - k);
+    c.clearRect(0, 0, w, h); c.globalAlpha = 1 - k; c.strokeStyle = '#b6ffdc'; c.lineWidth = 5 * (1 - k) + 1;
+    c.beginPath(); c.arc(cx, cy, 20 + out * w * 0.7, 0, 7); c.stroke();
+    for (const p of bits) { c.fillStyle = p.s > 3.5 ? '#eafff4' : '#5dffb0'; c.fillRect(cx + p.dx * out, cy + p.dy * out + k * k * 120, p.s, p.s); }
+    if (k < 1) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
+}
+function leave() { if (en.state !== 'here') return; away = true; burst(); en.state = 'out'; en.t0 = null; hearBtn.hidden = true; $('again').hidden = false; }
+$('again').addEventListener('click', () => {
+  $('again').hidden = true; hearBtn.hidden = false;
+  en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null;
+  document.body.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' });
+  setTimeout(() => { away = false; quiet = 0; step = 0; $('hi').hidden = false; if (mode === 'idle') setMode('wave'); setTimeout(() => { $('hi').hidden = true; }, 3200); }, 2100);
+});
+setInterval(() => {
+  if (away || holding || mode !== 'idle' || en.state !== 'here' || document.hidden || !$('how').hidden) return;
+  quiet += 0.5 * speed;
+  if (step === 0 && quiet >= 4) { step = 1; setMode('wave'); }
+  else if (step === 1 && quiet >= 9) { step = 2; setMode('cross'); }
+  else if (step === 2 && quiet >= 16) { step = 3; setMode('wave'); }
+  else if (step === 3 && quiet >= 26) leave();
+}, 500);
+// hold the crossed arms for a while instead of dropping them at once
+vCross.addEventListener('timeupdate', () => {
+  if (mode !== 'cross' || holding || vCross.dataset.held || !vCross.duration || vCross.currentTime < vCross.duration * 0.55) return;
+  holding = true; vCross.dataset.held = '1'; vCross.pause();
+  setTimeout(() => { holding = false; if (mode === 'cross') vCross.play().catch(() => toIdle()); }, 8000 / speed);
+});
+vCross.addEventListener('ended', () => { delete vCross.dataset.held; });
+$('enter').addEventListener('click', () => { $('how').hidden = false; });
+$('howClose').addEventListener('click', () => { $('how').hidden = true; });
 for (const v of [vTalk, vWave, vCross]) v.addEventListener('ended', toIdle);
 
 // ---- Save Contact (a vCard built on the phone; nothing is sent anywhere) ---------------------
