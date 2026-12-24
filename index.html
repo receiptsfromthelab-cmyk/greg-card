@@ -223,10 +223,124 @@ function startPump() {
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(pump); else setTimeout(pump, 33);
 }
 
+// ---- entrance and exit: one beam + particle effect with a direction setting ----------------
+// 1 from the back, 2 bottom, 3 top, 4 side, 5 stardust. The exit is the same effect run backwards.
+const IN_MS = 2000, OUT_MS = 1000;
+const forced = Number(new URLSearchParams(location.search).get('entrance'));
+function pickEntrance() {
+  if (forced >= 1 && forced <= 5 && Number.isInteger(forced)) return forced;
+  const any = () => 1 + Math.floor(Math.random()*5);
+  try {
+    const last = Number(localStorage.getItem('holoEntrance'));
+    let v = 1;                                   // first visit on this phone
+    if (last >= 1 && last <= 5) do v = any(); while (v === last);
+    localStorage.setItem('holoEntrance', v); return v;
+  } catch (e) { return any(); }                  // storage blocked: just random
+}
+const en = { v:pickEntrance(), side:Math.random() < 0.5 ? -1 : 1, state:'in', t0:null, frozen:null };
+const ease = x => x*x*(3 - 2*x);
+function progress(t) {
+  if (en.frozen !== null) return en.frozen;
+  if (en.state === 'here') return 1;
+  if (en.state === 'gone') return 0;
+  if (en.t0 === null) { if (en.state === 'in' && !cur) return 0; en.t0 = t; }   // wait for the first picture
+  const k = Math.min(1, Math.max(0, (t - en.t0) / (en.state === 'in' ? IN_MS : OUT_MS)));
+  if (k >= 1) { en.state = en.state === 'in' ? 'here' : 'gone'; return en.state === 'here' ? 1 : 0; }
+  return en.state === 'in' ? k : 1 - k;
+}
+const frac = n => n - Math.floor(n), rnd = n => frac(Math.sin(n*12.9898)*43758.5453);
+let glints = [], now = 0;                        // fresh dots that still twinkle, and the frame time
+function star(c, x, y, r, a, tint) {             // four-point glint
+  c.fillStyle = `rgba(${tint},${a})`;
+  c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r*0.18, y - r*0.18); c.lineTo(x, y - r); c.lineTo(x + r*0.18, y - r*0.18);
+  c.lineTo(x + r, y); c.lineTo(x + r*0.18, y + r*0.18); c.lineTo(x, y + r); c.lineTo(x - r*0.18, y + r*0.18); c.closePath(); c.fill();
+}
+const WHITE = '245,255,250', GOLD = '255,232,160', AQUA = '150,255,230';
+function placeFigure(c, p) {                     // materialise the figure; returns a per-dot warp or null
+  glints = [];
+  if (p >= 1) return null;
+  const left = fx - fw*0.1, wide = fw*1.2;
+  if (en.v === 1) {                              // far point, fly forward, slight overshoot, settle
+    const q = Math.max(0, (p - 0.12)/0.88);
+    const sc = q < 0.78 ? 0.04 + 1.06*Math.pow(q/0.78, 2) : 1.10 - 0.10*ease((q - 0.78)/0.22);
+    const cx = discX, cy = fy + fh*0.45, y = H*0.34 + (cy - H*0.34)*ease(Math.min(1, q/0.78));
+    c.translate(cx, y); c.scale(sc, sc); c.translate(-cx, -cy);
+    c.globalAlpha = Math.min(1, q*2.5);
+  }
+  if (en.v === 5) return (x, y, j) => {          // stardust swirling into place
+    const r = rnd(j), r2 = frac(r*97.3);
+    const u = 1 - ease(Math.min(1, Math.max(0, (p - r*0.25)/0.75))), a = r2*6.283 + u*7;
+    const nx = x + (r*W - x + Math.cos(a)*90)*u, ny = y + (r2*H - y + Math.sin(a)*90)*u;
+    if (u > 0.04 && j % 34 === 0) glints.push([nx, ny, r]);
+    return [nx, ny];
+  };
+  return (x, y, j) => {                          // dots sparkle in, in the direction of this version
+    const r = rnd(j);
+    let u = frac(r*57.1);
+    if (en.v === 2) u = (fy + fh - y)/fh; else if (en.v === 3) u = (y - fy)/fh;
+    else if (en.v === 4) u = en.side < 0 ? (x - left)/wide : 1 - (x - left)/wide;
+    const q = p*1.3 - (u*0.55 + r*0.5);
+    if (q < 0) return null;
+    if (q >= 0.3) return [x, y];
+    const k = 1 - q/0.3;
+    x += Math.sin(j + now*0.045)*9*k; y += Math.cos(j*1.7 + now*0.031)*3*k;
+    if (j % 30 === 0) glints.push([x, y, r]);
+    return [x, y];
+  };
+}
+function drawGlints(c, p) {
+  for (const [x, y, r] of glints) {
+    const tw = Math.pow(Math.abs(Math.sin(now*0.012 + r*40)), 3);
+    star(c, x, y, 2 + 9*tw*r, 0.25 + 0.75*tw, r < 0.45 ? WHITE : r < 0.75 ? GOLD : AQUA);
+  }
+}
+// The column: a round shaft of light, lit from one side, with glints circling behind (front = false) and in front.
+function drawBeam(c, p, front) {
+  if (p <= 0 || p >= 1 || en.v === 5) return;
+  const a = Math.min(1, Math.sin(Math.PI*p)*1.7), e = ease(Math.min(1, p*1.8));
+  if (en.v === 1 && !front) {
+    const y = H*0.34, r = 3 + fw*0.07*p, f = a*(1 - 0.75*p);
+    const g = c.createRadialGradient(discX, y, 0, discX, y, r*3);
+    g.addColorStop(0, `rgba(${WHITE},${f})`); g.addColorStop(0.3, `rgba(93,255,176,${0.6*f})`); g.addColorStop(1, 'rgba(93,255,176,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(discX, y, r*3, 0, 7); c.fill();
+    for (let i = 0; i < 14; i++) star(c, discX + Math.cos(i*2.4 + now*0.006)*r*(1 + i % 4), y + Math.sin(i*2.4 + now*0.006)*r*(1 + i % 4), 3 + i % 5, f*Math.abs(Math.sin(now*0.01 + i)), i % 2 ? GOLD : WHITE);
+  }
+  const R = fw*(en.v === 1 ? 0.30*Math.min(1, p*1.4) : 0.34);
+  let cx = discX, top = fy - fh*0.02, bot = discY;
+  if (en.v === 2) top = bot - (bot - top)*e;
+  if (en.v === 3) bot = top + (bot - top)*e;
+  if (en.v === 4) cx = discX + en.side*(W/2 + R)*(1 - e);
+  if (!front) {
+    const g = c.createLinearGradient(cx - R, 0, cx + R, 0);        // bright off-centre core and rim: reads as round
+    [[0, 0], [0.07, 0.42], [0.22, 0.08], [0.37, 0.40], [0.45, 0.14], [0.7, 0.03], [0.92, 0.24], [1, 0]].forEach(([o, v]) => g.addColorStop(o, `rgba(140,255,215,${v*a})`));
+    c.fillStyle = g; c.beginPath(); c.ellipse(cx, top, R, R*0.2, 0, Math.PI, 0); c.lineTo(cx + R, bot); c.ellipse(cx, bot, R, R*0.2, 0, 0, Math.PI); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(${WHITE},${0.55*a})`; c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(cx, top, R, R*0.2, 0, 0, 7); c.stroke();
+  }
+  for (let i = 0; i < 16; i++) {                 // shimmering streaks turning round the column
+    const t = i*0.393 + now*0.0021, z = Math.sin(t);
+    if ((z > 0) !== front) continue;
+    const x = cx + Math.cos(t)*R, f = Math.abs(Math.sin(now*0.009 + i*2.1));
+    c.fillStyle = `rgba(${WHITE},${a*f*(front ? 0.22 : 0.12)})`; c.fillRect(x, top + rnd(i)*30, 1 + 2*f, (bot - top)*(0.6 + 0.4*rnd(i + 3)));
+  }
+  for (let i = 0; i < 150; i++) {
+    const t = rnd(i)*6.283 + now*0.0016*(1 + rnd(i + 1)), z = Math.sin(t);
+    if ((z > 0) !== front) continue;
+    const rr = R*(0.35 + 0.75*rnd(i + 2)), h = frac(rnd(i + 3) + (en.v === 3 ? 1 : -1)*now*0.00012);
+    const tw = Math.pow(Math.abs(Math.sin(now*0.008 + i*1.3)), 4);
+    star(c, cx + Math.cos(t)*rr, top + h*(bot - top), (1 + 7*tw)*(1 + 0.45*z), a*(0.2 + 0.8*tw)*(front ? 1 : 0.5), i % 3 === 0 ? GOLD : i % 3 === 1 ? WHITE : AQUA);
+  }
+}
+function tapPlatform(e) {                        // tap the platform: he leaves; tap again: he comes back
+  if (e.target.closest('button') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
+  if (en.state === 'here') { en.state = 'out'; en.t0 = null; }
+  else if (en.state === 'gone') { en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null; }
+}
+
 // ---- drawing every frame ---------------------------------------------------------------
 const dust = Array.from({length:70}, () => ({ x:Math.random(), y:Math.random(), s:0.5+Math.random()*1.6, v:0.012+Math.random()*0.03, p:Math.random()*6.28 }));
 let flick = 1, tPrev = performance.now();
-function drawBuckets(c, set, mul) {
+function drawBuckets(c, set, mul, warp) {
   if (!set) return;
   const bs = fw/190, fs = fw/FACE.size;
   for (let k = 0; k < NB; k++) {
@@ -237,7 +351,11 @@ function drawBuckets(c, set, mul) {
     else if (edge) { z = face ? fs*1.3 : bs*0.8; minZ = face ? 0.6 : 1.1; c.fillStyle = `rgba(150,255,205,${0.40*mul})`; }   // thin soft outline
     else { z = face ? fs*(0.75 + 0.5*b) : bs; c.fillStyle = `rgba(${60+(b*90)|0},${170+(b*85)|0},${120+(b*70)|0},${(0.18+0.82*b)*mul*(face ? FACE.alpha : 1)})`; }
     c.beginPath();
-    for (let j = 0; j < a.length; j += 2) c.rect(fx + a[j]*fw, fy + a[j+1]*fh, Math.max(minZ,z), Math.max(minZ,z));
+    for (let j = 0; j < a.length; j += 2) {
+      let x = fx + a[j]*fw, y = fy + a[j+1]*fh;
+      if (warp) { const q = warp(x, y, j + k*7919); if (!q) continue; [x, y] = q; }
+      c.rect(x, y, Math.max(minZ,z), Math.max(minZ,z));
+    }
     c.fill();
   }
 }
@@ -251,9 +369,20 @@ function frame(t) {
     c.fillStyle = `rgba(150,255,200,${Math.max(0.05, 0.22 + 0.3*Math.sin(t/1400 + p.p))})`; c.beginPath(); c.arc(p.x*W, p.y*H, p.s, 0, 7); c.fill();
   }
   const k1 = Math.min(1, (t - switchAt) / FADE_MS);          // dissolve from the previous clip's last dots
-  c.globalAlpha = UNDERLAY; c.drawImage(uC, fx, fy, fw, fh); c.globalAlpha = 1;
-  if (prev && k1 < 1) drawBuckets(c, prev, 1 - k1);
-  drawBuckets(c, cur, prev && k1 < 1 ? k1 : 1);
+  const p = progress(t), blur = en.v === 1 && p < 1 ? (1 - p)*4 : 0;
+  dots.style.filter = blur ? `blur(${blur.toFixed(1)}px) brightness(${(1 + (1 - p)*0.4).toFixed(2)})` : '';
+  now = t;
+  drawBeam(c, p, false);
+  if (p > 0) {
+    c.save();
+    const warp = placeFigure(c, p), al = c.globalAlpha;
+    c.globalAlpha = al*UNDERLAY*(p**6); c.drawImage(uC, fx, fy, fw, fh); c.globalAlpha = al;
+    if (prev && k1 < 1) drawBuckets(c, prev, 1 - k1, warp);
+    drawBuckets(c, cur, prev && k1 < 1 ? k1 : 1, warp);
+    drawGlints(c, p);
+    c.restore();
+    drawBeam(c, p, true);
+  }
   if (k1 >= 1) prev = null;
   const rx = fw*0.62, ry = rx*0.20, ph = (t/1800)%1;         // ring pulsing out on the disc
   c.strokeStyle = `rgba(130,255,195,${0.5*(1-ph)})`; c.lineWidth = 2;
@@ -297,9 +426,10 @@ async function start() {
   layout(); window.addEventListener('resize', layout);
   try { await vIdle.play(); } catch (e) { /* the first tap starts it (iPhone rule) */ }
   statusEl.hidden = true; startPump(); requestAnimationFrame(frame);
+  document.addEventListener('click', tapPlatform);
   const kick = () => { if (vIdle.paused && mode === 'idle') vIdle.play().catch(()=>{}); };
   document.addEventListener('touchstart', kick, { passive:true }); document.addEventListener('click', kick);
-  window.__holo = { get mode(){ return mode; }, setMode, seek(m, t) { setMode(m); const v = CLIPS[m]; v.pause(); v.currentTime = t; lastT = -1; }, get dots(){ return cur ? cur.b.reduce((n,a)=>n+a.length/2,0) : 0; } };
+  window.__holo = { get mode(){ return mode; }, setMode, en, at(v, p, side) { en.v = v; en.frozen = p; if (side) en.side = side; }, seek(m, t) { setMode(m); const v = CLIPS[m]; v.pause(); v.currentTime = t; lastT = -1; }, get dots(){ return cur ? cur.b.reduce((n,a)=>n+a.length/2,0) : 0; } };
 }
 start();
 })();
