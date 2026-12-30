@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#010a07">
-<title>U and I Room</title>
+<title>Gregory Chevalier</title>
 <style>
   :root { --mint:#5dffb0; --pale:#c8ffe6; --gold:#ffd24a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -23,9 +23,16 @@
   video { position:absolute; width:2px; height:2px; opacity:0; pointer-events:none; left:0; top:0; }
 
   #title { position:absolute; left:0; right:0; top:calc(12px + env(safe-area-inset-top)); text-align:center;
-    font-size:22px; font-weight:300; letter-spacing:.32em; text-indent:.32em; color:var(--pale);
+    font-size:22px; font-weight:300; letter-spacing:.14em; text-indent:.14em; color:var(--pale);
     text-shadow:0 0 12px rgba(93,255,176,.9), 0 0 30px rgba(93,255,176,.5); pointer-events:none; }
-  #tag { position:absolute; left:0; right:0; top:calc(42px + env(safe-area-inset-top)); text-align:center; font-size:12px; letter-spacing:.08em; color:rgba(170,255,215,.8); pointer-events:none; }
+  #where { position:absolute; left:0; right:0; top:calc(44px + env(safe-area-inset-top)); text-align:center; font-size:16px; line-height:1.5; color:#d4ffec; }
+  #where a { color:#d4ffec; text-underline-offset:3px; }
+  #egg { position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:88px; text-align:center; font-size:12px; line-height:1.25; color:#c8ffe6; pointer-events:none; }
+  body.cam #where, body.cam #egg { display:none; }
+  #duck { position:absolute; inset:0; z-index:30; background:#1b2320; touch-action:none; }
+  #duck[hidden], #duckend[hidden] { display:none; }
+  #duckend { position:absolute; left:24px; right:24px; top:30%; padding:20px; border-radius:18px; background:rgba(2,18,11,.92); text-align:center; color:#f2fff8; font-size:18px; }
+  #duckend h2 { margin:0; font-size:26px; } #duckend button { display:block; width:100%; margin-top:12px; padding:14px; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.9); color:#e4fff2; font-size:17px; }
   #cap { position:absolute; left:10px; right:10px; bottom:calc(74px + env(safe-area-inset-bottom)); text-align:center; font-size:19px; line-height:1.25; color:#f2fff8;
     text-shadow:0 0 6px #000, 0 0 14px rgba(0,0,0,.9), 0 0 10px rgba(93,255,176,.6); pointer-events:none; min-height:1em; }
   #hear { position:absolute; left:50%; top:calc(66px + env(safe-area-inset-top)); transform:translateX(-50%);
@@ -44,7 +51,6 @@
   @keyframes pulse { from { box-shadow:0 0 10px rgba(255,210,74,.4), inset 0 0 8px rgba(255,210,74,.2); transform:translate(-50%,-50%) scale(1); }
                      to   { box-shadow:0 0 44px 8px rgba(255,210,74,.95), inset 0 0 18px rgba(255,210,74,.6); transform:translate(-50%,-50%) scale(1.09); } }
 
-  #enter { position:absolute; left:50%; transform:translateX(-50%); top:calc(116px + env(safe-area-inset-top)); white-space:nowrap; padding:10px 18px; border-radius:999px; border:2px solid var(--gold); background:rgba(60,45,0,.55); color:#fff3c4; font-size:15px; font-weight:600; }
   #again { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); z-index:15; white-space:nowrap; padding:18px 26px; border-radius:999px; border:2px solid rgba(110,255,185,.8); background:rgba(5,60,35,.75); color:#e4fff2; font-size:19px; box-shadow:0 0 26px rgba(93,255,176,.6); }
   #hi { position:absolute; left:0; right:0; top:26%; z-index:15; text-align:center; font-size:34px; color:#f2fff8; text-shadow:0 0 14px #5dffb0, 0 0 6px #000; pointer-events:none; }
   #again[hidden], #hi[hidden] { display:none; }
@@ -53,7 +59,7 @@
   @keyframes breathe { from { scale:1; } to { scale:1.012; } }
   #cam { display:none; }
   body.cam #cam { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:1; }
-  body.cam #bg, body.cam #scan, body.cam #title, body.cam #tag, body.cam #hear, body.cam #enter, body.cam #save, body.cam #scanroom, body.cam #label, body.cam #status, body.cam #again { display:none; }
+  body.cam #bg, body.cam #scan, body.cam #title, body.cam #hear, body.cam #save, body.cam #scanroom, body.cam #label, body.cam #status, body.cam #again { display:none; }
   #makeown, #airdrop { position:absolute; left:14px; padding:9px 13px; border-radius:12px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:14px; text-decoration:none; font-family:inherit; }
   #airdrop { bottom:calc(14px + env(safe-area-inset-bottom)); left:auto; right:14px; }
   #makeown { bottom:calc(14px + env(safe-area-inset-bottom)); }
@@ -64,15 +70,6 @@
   #camui[hidden], #camui [hidden] { display:none; }
   #camui p { margin:0 0 10px; font-size:16px; line-height:1.35; color:#f2fff8; }
   #camui button { margin:4px 3px 0; padding:9px 12px !important; font-size:14px !important; padding:11px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.85); color:#e4fff2; font-size:15px; }
-  #how, #lobby { position:absolute; inset:0; z-index:20; overflow:auto; background:rgba(3,20,12,.96); color:#e8fff4; padding:calc(24px + env(safe-area-inset-top)) 24px 32px; font-size:17px; line-height:1.45; }
-  #how[hidden], #lobby[hidden] { display:none; } #lobby { top:auto; max-height:80%; border-radius:22px 22px 0 0; border-top:2px solid rgba(110,255,185,.7); padding-top:6px; } #lobby h2 { margin:8px 0 0; font-size:20px; } #lobby p { font-size:14px; }
-  #bar { height:8px; border-radius:8px; background:rgba(110,255,185,.2); } #bar i { display:block; height:100%; border-radius:8px; background:#5dffb0; transition:width .4s; }
-  #how section { animation:stepin .35s ease-out; } @keyframes stepin { from { opacity:0; translate:30px 0; } to { opacity:1; translate:0 0; } }
-  #how .do, #lobby .do { background:rgba(90,65,0,.65); border-color:var(--gold); color:#fff3c4; font-weight:600; }
-  #how input { width:100%; box-sizing:border-box; padding:13px; border-radius:12px; border:1px solid rgba(110,255,185,.7); background:#06281a; color:#fff; font-size:16px; }
-  #nav { display:flex; gap:10px; margin-top:18px; } #nav button:disabled { opacity:.4; }
-  #how [hidden] { display:none; }
-  #how a, #how button, #lobby a, #lobby button { display:block; box-sizing:border-box; width:100%; margin-top:12px; padding:14px; text-align:center; border-radius:14px; border:1px solid rgba(110,255,185,.7); background:rgba(5,60,35,.7); color:#e4fff2; font-size:17px; text-decoration:none; }
   #moves { position:absolute; left:0; right:0; top:calc(114px + env(safe-area-inset-top)); display:flex; gap:10px; justify-content:center; }
   #moves button { padding:9px 16px; border-radius:999px; border:1px solid rgba(110,255,185,.55); background:rgba(5,60,35,.45);
     color:#d4ffec; font-size:14px; }
@@ -95,11 +92,12 @@
   <video id="vWave" src="wave.cut.mp4" muted playsinline webkit-playsinline preload="auto"></video>
   <video id="vCross" src="cross.cut.mp4" muted playsinline webkit-playsinline preload="auto"></video>
   <video id="vTalk" src="talking.cut.mp4" playsinline webkit-playsinline preload="auto"></video>
-  <div id="title">U and I Room</div>
-  <div id="tag">A private space for the people who matter.</div>
+  <div id="title">Gregory Chevalier</div>
+  <div id="where"><span id="town">Portage, Indiana</span><br><a id="mail" href="mailto:hypnog@icloud.com">hypnog@icloud.com</a></div>
+  <div id="egg">Tap around. Find the Easter egg.</div>
   <div id="cap" aria-live="polite"></div>
-  <button id="hear" type="button">Tap to hear me</button>
-  <button id="enter" type="button">Step into the U and I Room</button>
+  <!-- turned off for now: delete the word hidden to bring it back -->
+  <button id="hear" type="button" hidden>Tap to hear me</button>
   <button id="save" type="button">Save Contact</button>
   <button id="scanroom" type="button">Put me in your room</button>
   <a id="makeown" href="make.html">Create your own</a>
@@ -111,35 +109,9 @@
   <div id="status">Starting the hologram...</div>
   <button id="again" type="button" hidden>Tap to bring me back</button>
   <div id="hi" hidden>Hi, I'm back!</div>
-  <div id="how" hidden role="dialog" aria-label="Get into the room">
-    <button id="howX" type="button">Close, back to the card</button><div id="bar"><i></i></div><p id="stepno"></p>
-    <section><h2>Get your golden ticket</h2><p>This room is invite only. Very exclusive. There is a dog.</p><p>Text Greg and ask for an invite. He sends back two links: an <b>invite</b> and a <b>room link</b>.</p>
-      <a class="do" href="sms:+17342060195?&amp;body=Hi%20Greg%2C%20can%20I%20get%20an%20invite%20to%20the%20U%20and%20I%20Room%3F">Text Greg</a></section>
-    <section><h2>Get your secret door</h2><p>It is a free app called Tailscale. No, you do not have to understand it. Nobody does at first.</p><p>Install it, then come back here.</p>
-      <a class="do" href="https://apps.apple.com/us/app/tailscale/id1470499037" target="_blank" rel="noopener">iPhone or iPad: get it</a>
-      <a class="do" href="https://tailscale.com/download" target="_blank" rel="noopener">Anything else: get it</a></section>
-    <section><h2>Open your invite</h2><p>Go to your texts and tap Greg's <b>invite</b> link. Sign in with your own Apple or Google account.</p><p>Then come back. We saved your spot. We are thoughtful like that.</p></section>
-    <section><h2>Flip the switch</h2><p>Open the Tailscale app and turn it <b>on</b>. If your phone asks to add a VPN, tap <b>Allow</b>.</p><p>That is the whole tech part. You may now brag.</p></section>
-    <section><h2>Paste your room link</h2><p>In your texts, press and hold Greg's <b>room link</b>, tap Copy, then paste it here.</p>
-      <input id="roomlink" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Paste the room link">
-      <button class="do" id="roompaste" type="button">Paste my link</button><button id="roomsave" type="button">Check my link</button><p id="roomsaid" role="status"></p>
-      <a href="sms:+17342060195?&amp;body=Can%20you%20send%20me%20the%20room%20link%3F">No link? Text Greg for it</a></section>
-    <section><h2>Headphones on</h2><p>Earbuds are fine. Without them everybody hears everybody twice, and once is plenty.</p></section>
-    <section><h2>Make your entrance</h2><p id="offline" hidden><b>The door is not answering.</b> Open Tailscale, check it is on, then try again.</p><p>In the room: tap to join, type your name, then <b>Turn on my mic</b>. Arrive like you own the couch.</p>
-      <a class="do" id="anyway">Step into the room</a></section>
-    <div id="nav"><button id="prev" type="button">Back</button><button id="next" type="button">Done, next</button></div>
-    <button id="skip" type="button">Already set up? Go straight in</button>
-    <button id="howClose" type="button">Close</button>
-  </div>
-  <div id="lobby" class="panel" hidden role="dialog" aria-label="Your door to the room">
-    <h2>Your door is ready</h2>
-    <a class="do" id="go">Go into the room</a>
-    <p>Nothing happens, or an error page? Open the <b>Tailscale</b> app, turn it <b>on</b>, come back to this page and tap again. We will wait. We have snacks.</p>
-    <button id="sendlink" type="button">Send the link to someone</button>
-    <button id="copylink" type="button">Copy the link</button>
-    <p id="linksaid" role="status">It fills in their room link for them. New people also need your Tailscale invite.</p>
-    <button id="steps" type="button">Show me the setup steps</button>
-    <button id="lobbyClose" type="button">Back to the card</button>
+  <div id="duck" hidden role="dialog" aria-label="Duck Smasher bonus round">
+    <canvas id="field"></canvas>
+    <div id="duckend"><h2 id="duckhead"></h2><p id="ducksay"></p><button id="duckgo" type="button">Start</button><button id="duckx" type="button">Back to the card</button></div>
   </div>
   <div id="label">Hologram made from a real video</div>
 </div>
@@ -403,7 +375,7 @@ function drawBeam(c, p, front) {
   }
 }
 function tapPlatform(e) {                        // tap the platform: he leaves; tap again: he comes back
-  if (document.body.classList.contains('cam') || e.target.closest('button, a, #how') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
+  if (document.body.classList.contains('cam') || e.target.closest('button, a, #duck') || e.clientY < fy + fh*0.78 || mode !== 'idle') return;
   if (en.state === 'here') { en.state = 'out'; en.t0 = null; }
   else if (en.state === 'gone') { en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null; }
 }
@@ -508,10 +480,65 @@ function setMode(m) {
   if (m === 'talking') v.muted = false;
   v.play().catch(() => { if (m !== 'idle') setMode('idle'); });
   startPump();
-  hearBtn.hidden = m === 'talking';
 }
 const toIdle = () => setMode('idle');
 hearBtn.addEventListener('click', () => { if (mode === 'idle') setMode('talking'); });
+// Tap his body: he talks. Five quick taps: the Easter egg.
+let taps = [];
+document.addEventListener('click', e => {
+  if (away || en.state !== 'here' || document.body.classList.contains('cam') || e.target.closest('button, a, #duck, #camui')) return;
+  if (Math.abs(e.clientX - discX) > fw*0.26 || e.clientY < fy + fh*0.05 || e.clientY >= fy + fh*0.78) return;
+  const now = performance.now(); taps = taps.filter(t => now - t < 2500); taps.push(now);
+  if (taps.length >= 5) { taps = []; if (mode === 'talking') setMode('idle'); openDuck(); }
+  else if (mode !== 'talking') { delete vCross.dataset.held; setMode('talking'); }
+});
+// ---- Easter egg: a 20 second Duck Smasher bonus round -----------------------------------------
+let duckOn = 0;
+function openDuck() {
+  $('duckhead').textContent = 'You found the Easter egg!'; $('ducksay').textContent = 'Duck Smasher bonus round. Tap the ducks and clays. You have 20 seconds.';
+  $('duckgo').textContent = 'Start'; $('duckend').hidden = false; $('duck').hidden = false; field();
+}
+function field() {                                // gray day, old cornfield
+  const cv = $('field'), c = cv.getContext('2d'); cv.width = W*DPR; cv.height = H*DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; c.setTransform(DPR,0,0,DPR,0,0);
+  const g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#59636a'); g.addColorStop(0.8,'#939b98'); g.addColorStop(1,'#6d6346'); c.fillStyle = g; c.fillRect(0,0,W,H);
+  c.lineWidth = 3; for (let x = 4; x < W; x += 13) { const h = 50 + (x*37 % 60); c.strokeStyle = x % 2 ? '#8b7a45' : '#6b5c31'; c.beginPath(); c.moveTo(x,H); c.lineTo(x + 4,H - h); c.lineTo(x + 15,H - h + 16); c.stroke(); }
+  return c;
+}
+function drawTarget(c, b, now) {
+  c.save(); c.translate(b.x, b.y); c.scale(b.vx < 0 ? -1 : 1, 1);
+  if (b.clay) { c.fillStyle = '#ff7a2e'; c.beginPath(); c.ellipse(0,0,20,8,0,0,7); c.fill(); c.fillStyle = '#c94f10'; c.beginPath(); c.ellipse(0,-3,11,4,0,0,7); c.fill(); }
+  else {
+    c.fillStyle = '#4a3a2a'; c.beginPath(); c.ellipse(0,0,25,12,0,0,7); c.fill();
+    c.fillStyle = '#1d6b45'; c.beginPath(); c.arc(27,-10,9,0,7); c.fill(); c.fillStyle = '#e8b83a'; c.fillRect(34,-10,12,5); c.fillStyle = '#fff'; c.fillRect(28,-14,4,4);
+    c.fillStyle = '#75624c'; const f = Math.sin(now*0.02 + b.x*0.01)*24; c.beginPath(); c.moveTo(-12,0); c.lineTo(10,0); c.lineTo(-6,-f); c.fill();
+  }
+  c.restore();
+}
+function playDuck() {
+  const id = ++duckOn, t0 = performance.now(); let last = t0, next = 0, score = 0, birds = [], bits = [];
+  $('duckend').hidden = true;
+  $('field').onpointerdown = e => {
+    if (id !== duckOn || !$('duckend').hidden) return;
+    const b = birds.find(b => Math.hypot(b.x - e.clientX, b.y - e.clientY) < 46); if (!b) return;
+    birds = birds.filter(x => x !== b); score++; sound('blip');
+    for (let i = 0; i < 16; i++) bits.push({ x:b.x, y:b.y, vx:(Math.random() - 0.5)*320, vy:(Math.random() - 0.7)*320, life:0.7, col:b.clay ? '#ff7a2e' : '#f4efe2' });
+  };
+  (function tick(now) {
+    if (id !== duckOn) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last)/1000)), left = 20 - (now - t0)/1000; last = now;
+    if (now > next) { const dir = Math.random() < 0.5 ? 1 : -1; birds.push({ x:dir > 0 ? -40 : W + 40, y:H*(0.16 + Math.random()*0.55), vx:dir*(110 + (20 - left)*8 + Math.random()*70), clay:Math.random() < 0.35 }); next = now + 750 - (20 - left)*18; }
+    const c = field();
+    for (const b of birds) { b.x += b.vx*dt; drawTarget(c, b, now); }
+    birds = birds.filter(b => b.x > -60 && b.x < W + 60);
+    for (const p of bits) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 500*dt; p.life -= dt; c.fillStyle = p.col; c.fillRect(p.x, p.y, 5, 5); } bits = bits.filter(p => p.life > 0);
+    c.fillStyle = '#fff'; c.font = '600 22px -apple-system,sans-serif'; c.shadowColor = '#000'; c.shadowBlur = 5; c.fillText('Smashed: ' + score, 18, 74); c.textAlign = 'right'; c.fillText(Math.max(0, Math.ceil(left)) + 's', W - 18, 74); c.textAlign = 'left'; c.shadowBlur = 0;
+    if (left > 0) return requestAnimationFrame(tick);
+    $('duckhead').textContent = 'You smashed ' + score; $('ducksay').textContent = score > 20 ? 'The geese have heard about you.' : 'The ducks are laughing. Go again.';
+    $('duckgo').textContent = 'Play again'; $('duckend').hidden = false;
+  })(t0);
+}
+$('duckgo').addEventListener('click', playDuck);
+$('duckx').addEventListener('click', () => { duckOn++; quiet = 0; step = 0; $('duck').hidden = true; });
 // His routine when left alone: wave, stand a while with arms crossed, wave again, then burst and vanish.
 // Any tap starts the clock over. "Tap to bring me back" beams him in again.
 const speed = Number(new URLSearchParams(location.search).get('fast')) || 1;     // for testing only
@@ -548,16 +575,16 @@ function blip(ctx) {
 function sound(kind) {
   try { cardAudio ||= new (window.AudioContext || window.webkitAudioContext)(); cardAudio.resume(); (kind === "zap" ? swirlZap : blip)(cardAudio); } catch {}
 }
-document.addEventListener('click', (e) => { const b = e.target.closest('button, a'); if (b) sound(b.id === 'enter' || b.id === 'again' || b.id === 'go' || b.id === 'anyway' ? 'zap' : 'blip'); });
-function leave() { if (en.state !== 'here') return; away = true; burst(); en.state = 'out'; en.t0 = null; hearBtn.hidden = true; $('again').hidden = false; }
+document.addEventListener('click', (e) => { const b = e.target.closest('button, a'); if (b) sound(b.id === 'again' ? 'zap' : 'blip'); });
+function leave() { if (en.state !== 'here') return; away = true; burst(); en.state = 'out'; en.t0 = null; $('again').hidden = false; }
 $('again').addEventListener('click', () => {
-  $('again').hidden = true; hearBtn.hidden = false;
+  $('again').hidden = true;
   en.v = pickEntrance(); en.side = Math.random() < 0.5 ? -1 : 1; en.state = 'in'; en.t0 = null;
   document.body.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' });
   setTimeout(() => { away = false; quiet = 0; step = 0; $('hi').hidden = false; if (mode === 'idle') setMode('wave'); setTimeout(() => { $('hi').hidden = true; }, 3200); }, 2100);
 });
 setInterval(() => {
-  if (away || holding || document.body.classList.contains('cam') || mode !== 'idle' || en.state !== 'here' || document.hidden || !$('how').hidden) return;
+  if (away || holding || document.body.classList.contains('cam') || mode !== 'idle' || en.state !== 'here' || document.hidden || !$('duck').hidden) return;
   quiet += 0.5 * speed;
   if (step === 0 && quiet >= 4) { step = 1; setMode('wave'); }
   else if (step === 1 && quiet >= 9) { step = 2; setMode('cross'); }
@@ -571,62 +598,6 @@ vCross.addEventListener('timeupdate', () => {
   setTimeout(() => { holding = false; document.body.classList.remove('breathe'); if (mode === 'cross') vCross.play().catch(() => toIdle()); }, 8000 / speed);
 });
 vCross.addEventListener('ended', () => { delete vCross.dataset.held; });
-const ROOM_HASH = '2309f336e0142d3a61e0c6a537b8aeac7fe717640139891ef82ac8de5c63b617';   // fingerprint of the only address this button will accept
-async function sha(text) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-(async function rememberRoom() {
-  const m = location.hash.match(/^#room=(.+)$/); if (!m) return;
-  try { const u = new URL(decodeURIComponent(m[1])); if (await sha(u.origin) === ROOM_HASH) localStorage.setItem('uai-room', u.href); } catch {}
-  history.replaceState(null, '', location.pathname + location.search);
-})();
-// The guide: one step at a time, remembered, so leaving for another app and coming back picks up where they were.
-const steps = [...document.querySelectorAll('#how section')], LINK = 4, LAST = steps.length - 1, FLIP = 3;
-let at = Math.min(LAST, Number(localStorage.getItem('uai-step')) || 0);
-function showStep(n) {
-  at = Math.max(0, Math.min(LAST, n)); localStorage.setItem('uai-step', at);
-  steps.forEach((s, i) => { s.hidden = i !== at; });
-  const known = localStorage.getItem('uai-room');
-  $('stepno').textContent = 'Step ' + (at + 1) + ' of ' + steps.length;
-  document.querySelector('#bar i').style.width = (at + 1) / steps.length * 100 + '%';
-  $('prev').disabled = at === 0; $('next').hidden = at === LAST; $('next').disabled = at === LINK && !known;
-  if (known) $('anyway').href = known;
-  $('how').scrollTop = 0;
-}
-function showHow() { $('lobby').hidden = true; $('how').hidden = false; $('offline').hidden = true; localStorage.setItem('uai-guide', '1'); showStep(at); }
-// The lobby: for a phone that already knows the room. A plain link, so no browser check can turn it away, and it stays put to come back to.
-function showLobby() { $('how').hidden = true; localStorage.removeItem('uai-guide'); $('go').href = localStorage.getItem('uai-room'); $('lobby').hidden = false; }
-$('next').addEventListener('click', () => showStep(at === FLIP && localStorage.getItem('uai-room') ? at + 2 : at + 1));
-$('prev').addEventListener('click', () => showStep(at - 1));
-async function checkLink(quietly) {
-  let ok = false;
-  try { const found = $('roomlink').value.match(/https:\/\/\S+/), u = new URL(found[0]), m = u.hash.match(/^#room=(.+)$/), r = m ? new URL(decodeURIComponent(m[1])) : u;
-    if (await sha(r.origin) === ROOM_HASH) { localStorage.setItem('uai-room', r.href); ok = true; } } catch {}
-  if (ok || !quietly) $('roomsaid').textContent = ok ? 'That is the one. Tap Done, next.' : 'Hmm, that is not it. Copy the whole room link Greg texted you.';
-  showStep(at);
-}
-$('roomsave').addEventListener('click', () => checkLink());
-$('roomlink').addEventListener('input', () => checkLink(true));         // a pasted link is checked at once
-$('roompaste').addEventListener('click', async () => {
-  try { $('roomlink').value = await navigator.clipboard.readText(); checkLink(); }
-  catch { $('roomlink').focus(); $('roomsaid').textContent = 'Press and hold the box above, then tap Paste.'; }
-});
-if (localStorage.getItem('uai-guide') && !MINE) showHow(false);        // came back mid-way (the phone may have reloaded the page)
-$('enter').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showHow());
-$('skip').addEventListener('click', () => localStorage.getItem('uai-room') ? showLobby() : showStep(LINK));
-$('steps').addEventListener('click', () => { at = 0; showHow(); });
-// Only a phone that already knows the room can make this link; the public page never holds the room address.
-const doorLink = () => location.origin + location.pathname + '#room=' + encodeURIComponent(localStorage.getItem('uai-room'));
-async function copyDoor() {
-  try { await navigator.clipboard.writeText(doorLink()); $('linksaid').textContent = 'Copied. Paste it into your text.'; }
-  catch { $('linksaid').textContent = doorLink(); }
-}
-$('copylink').addEventListener('click', copyDoor);
-$('sendlink').addEventListener('click', async () => {
-  if (!navigator.share) return copyDoor();
-  try { await navigator.share({ title: 'U and I Room', text: 'Turn on Tailscale, then open this to get into the room.', url: doorLink() }); }
-  catch (e) { if (e.name !== 'AbortError') copyDoor(); }
-});
-$('lobbyClose').addEventListener('click', () => { $('lobby').hidden = true; });
-for (const id of ['howClose', 'howX']) $(id).addEventListener('click', () => { $('how').hidden = true; localStorage.removeItem('uai-guide'); });
 // ---- Put me in your room: back camera behind the hologram; motion sensors keep him where he was placed --------
 // The camera picture stays on the phone: it is only shown, never recorded or sent.
 (function roomCamera() {
@@ -740,19 +711,18 @@ if (MINE) {
   const { card } = MINE;
   for (const [name, v] of Object.entries(CLIPS)) v.src = URL.createObjectURL(card.clips[name].blob);
   vCross.dataset.seconds = card.clips.cross.seconds;
-  $('title').textContent = card.info.name; $('tag').textContent = 'My hologram';
-  $('enter').hidden = true; $('scanroom').textContent = 'Put me in your room';
+  $('title').textContent = card.info.name; $('town').textContent = ''; $('mail').textContent = card.info.email || ''; $('mail').href = 'mailto:' + (card.info.email || '');
 }
 $('airdrop').addEventListener('click', async () => {
   if (MINE) return MINE.shareContact(MINE.card);
   const url = location.origin + location.pathname;
-  if (navigator.share) { try { await navigator.share({ title: 'U and I Room', url }); } catch {} return; }
+  if (navigator.share) { try { await navigator.share({ title: 'Gregory Chevalier', url }); } catch {} return; }
   await navigator.clipboard.writeText(url); $('airdrop').textContent = 'Link copied';
 });
 saveBtn.addEventListener('click', () => {
   if (MINE) return MINE.shareContact(MINE.card);
   const v = ['BEGIN:VCARD','VERSION:3.0',`N:${CONTACT.last};${CONTACT.first};;;`,`FN:${CONTACT.name}`,`TITLE:${CONTACT.title}`,
-             `TEL;TYPE=CELL:${CONTACT.tel}`,`EMAIL;TYPE=INTERNET:${CONTACT.email}`,'END:VCARD'].join('\r\n') + '\r\n';
+             `TEL;TYPE=CELL:${CONTACT.tel}`,`EMAIL;TYPE=INTERNET:${CONTACT.email}`,`URL:${location.origin + location.pathname}`,'END:VCARD'].join('\r\n') + '\r\n';
   const blob = new Blob([v], { type:'text/vcard' }), url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = 'Gregory-Chevalier.vcf';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);

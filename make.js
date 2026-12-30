@@ -112,7 +112,6 @@ async function make(facing) {
     clips.talking = await record(true, async () => { say('Talk now.', false); await wait(10); });
     say('Got it. That was beautiful. Building your character. Bad news: it is better at this than you. Good news: it is taking you with it.'); stopAll();
     await saveCard({ info, clips, photo: still.toDataURL('image/jpeg', 0.8) });
-    if (!localStorage.getItem('uai-name')) localStorage.setItem('uai-name', info.name.split(' ')[0].slice(0, 24));   // fills the room's name box
     showDone();
   } catch (e) {
     stopAll();
@@ -122,9 +121,6 @@ async function make(facing) {
   $('problem').textContent = '';
 }
 
-// The room's address is only known on the private preview, or on a phone that was sent the invite link.
-const room = location.pathname.startsWith('/card/') ? location.origin + '/' : localStorage.getItem('uai-room');
-if (room) { $('drop').href = room; $('drop').hidden = false; }
 let mine = null;
 async function showDone() { mine = await loadCard(); $('form').hidden = !!mine; $('done').hidden = !mine; }
 $('front').addEventListener('click', () => make('user'));
